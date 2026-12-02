@@ -1,4 +1,4 @@
-const APP_VERSION = "v30";
+const APP_VERSION = "v32";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -14,6 +14,7 @@ const state = {
   sort: "release",
   filtersOpen: false,
   includeLegacy: true,
+  includeUnreleased: true,
   progress: new Map(),
   expandedSeasons: new Set(),
   manualCompleted: new Set()
@@ -103,6 +104,7 @@ async function saveSettings() {
         sort: state.sort,
         filtersOpen: state.filtersOpen,
         includeLegacy: state.includeLegacy,
+        includeUnreleased: state.includeUnreleased,
         manualCompleted: [...state.manualCompleted]
       },
       SETTINGS_KEY
@@ -133,6 +135,15 @@ function itemStatus(id) {
   return state.progress.get(id) || "unwatched";
 }
 
+function isReleased(item, today = new Date()) {
+  const localDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+  return item.releaseDate <= localDate;
+}
+
 function seasonEpisodeStates(item) {
   const count = Number(item.episodeCount || 0);
   const states = [];
@@ -161,6 +172,7 @@ function derivedSeasonStatus(item) {
 }
 
 function statusForDisplay(item) {
+  if (!isReleased(item)) return "unwatched";
   return item.type === "show" ? derivedSeasonStatus(item) : itemStatus(item.id);
 }
 
@@ -172,6 +184,7 @@ function includedItems() {
 
 function filteredItems() {
   const filtered = includedItems().filter(item => {
+    if (!state.includeUnreleased && !isReleased(item)) return false;
     const typeOK = state.type.includes(item.type);
     const itemState = statusForDisplay(item);
     const statusOK = state.status.includes(itemState);
@@ -277,12 +290,16 @@ function escapeHTML(s) {
 
 function buildEpisodeRows(item) {
   const count = item.episodeCount || 0;
+  const released = isReleased(item);
   let html = "";
   for (let i = 1; i <= count; i++) {
     const key = `${item.id}:ep:${i}`;
-    const status = itemStatus(key);
+    const status = released ? itemStatus(key) : "unwatched";
+    const label = released
+      ? `${statusLabel(status)} — click to change`
+      : "Unavailable until release";
     html += `<div class="episode-row ${status}">
-      <button class="episode-status" type="button" data-episode-key="${key}" data-status="${status}" aria-label="${statusLabel(status)} ${episodeTitle(item, i)}" title="${statusLabel(status)} — click to change">
+      <button class="episode-status" type="button" data-episode-key="${key}" data-status="${status}" aria-label="${escapeHTML(label)}: ${escapeHTML(episodeTitle(item, i))}" title="${label}"${released ? "" : " disabled"}>
         <span>${statusIcon(status)}</span>
       </button>
       <span class="episode-number">${String(i).padStart(2, "0")}</span>
@@ -301,6 +318,7 @@ function cycleStatus(current) {
 }
 
 async function handleSeasonStatus(item, row) {
+  if (!isReleased(item)) return;
   const current = statusForDisplay(item);
   const next = cycleStatus(current);
   if (next === "watched") state.manualCompleted.add(item.id);
@@ -313,6 +331,7 @@ async function handleSeasonStatus(item, row) {
 }
 
 async function handleEpisodeStatus(item, episodeKey) {
+  if (!isReleased(item)) return;
   const current = itemStatus(episodeKey);
   const next = cycleStatus(current);
   // Once an episode is explicitly touched, episode-level tracking takes precedence over a prior manual season completion.
@@ -353,6 +372,7 @@ function render() {
   list.innerHTML = "";
   visible.forEach(item => {
     const row = document.createElement("article");
+    const released = isReleased(item);
     const status = statusForDisplay(item);
     const expanded = state.expandedSeasons.has(item.id);
     row.dataset.itemId = item.id;
@@ -360,15 +380,18 @@ function render() {
     const summary = item.type === "show" ? episodeSummary(item) : null;
     const hasEpisodes = item.type === "show" && item.episodeCount > 0;
     const episodeMeta =
-      summary && summary.tracked > 0
+      released && summary && summary.tracked > 0
         ? `${summary.watched} / ${summary.count} episodes tracked`
         : summary
           ? `${summary.count} episodes`
           : "";
     const continueMeta =
-      summary && summary.tracked > 0 && status !== "watched"
+      released && summary && summary.tracked > 0 && status !== "watched"
         ? ` · Episode ${nextEpisodeNumber(item)} next`
         : "";
+    const actionLabel = released
+      ? `${statusLabel(status)} — click to change`
+      : "Unavailable until release";
 
     row.innerHTML = `
       <div class="item-main">
@@ -379,7 +402,7 @@ function render() {
         <div class="meta">
           <span>${item.year}</span>
           <span>${escapeHTML(item.phaseLabel || `Phase ${item.phase}`)}</span>
-          <span class="${item.status === "Upcoming" ? "upcoming" : ""}">${item.status}</span>
+          <span class="${released ? "" : "upcoming"}">${released ? "Released" : "Upcoming"}</span>
           ${hasEpisodes && summary ? `<span class="episode-meta">${episodeMeta}${continueMeta}</span>` : ""}
         </div>
         ${
@@ -390,7 +413,7 @@ function render() {
         }
       </div>
       <div class="item-action">
-        <button class="status-button ${status}" type="button" aria-label="${statusLabel(status)} — click to change" title="${statusLabel(status)} — click to change"><span>${statusIcon(status)}</span></button>
+        <button class="status-button ${status}" type="button" aria-label="${actionLabel}" title="${actionLabel}"${released ? "" : " disabled"}><span>${statusIcon(status)}</span></button>
       </div>`;
 
     row
@@ -419,7 +442,7 @@ function render() {
 }
 
 function updateStats() {
-  const items = includedItems();
+  const items = includedItems().filter(item => isReleased(item));
   const total = items.length;
   const done = items.filter(
     item => statusForDisplay(item) === "watched"
@@ -443,7 +466,7 @@ function updateStats() {
 
 function renderContinueWatching() {
   const items = includedItems().filter(
-    item => statusForDisplay(item) === "in-progress"
+    item => isReleased(item) && statusForDisplay(item) === "in-progress"
   );
   const countEl = document.getElementById("continueCount");
   const popover = document.getElementById("continuePopover");
@@ -470,6 +493,16 @@ function renderContinueWatching() {
     .forEach(btn =>
       btn.addEventListener("click", () => jumpToItem(btn.dataset.itemId))
     );
+}
+
+function scheduleReleaseRefresh() {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  setTimeout(() => {
+    updateStats();
+    render();
+    scheduleReleaseRefresh();
+  }, midnight - now);
 }
 
 function jumpToItem(id) {
@@ -521,9 +554,10 @@ function setupSettingsMenu() {
   const menu = document.getElementById("settingsMenu");
   const reset = document.getElementById("resetBtn");
   const includeLegacy = document.getElementById("includeLegacy");
+  const includeUnreleased = document.getElementById("includeUnreleased");
   const legacyInfo = document.getElementById("legacyInfo");
   const legacyInfoText = document.getElementById("legacyInfoText");
-  if (!toggle || !menu || !reset || !includeLegacy || !legacyInfo || !legacyInfoText)
+  if (!toggle || !menu || !reset || !includeLegacy || !includeUnreleased || !legacyInfo || !legacyInfoText)
     return;
 
   let infoPinned = false;
@@ -591,6 +625,23 @@ function setupSettingsMenu() {
       alert("Could not save the Legacy setting. Please try again.");
     } finally {
       includeLegacy.disabled = false;
+    }
+  });
+  includeUnreleased.addEventListener("change", async () => {
+    const previous = state.includeUnreleased;
+    state.includeUnreleased = includeUnreleased.checked;
+    includeUnreleased.disabled = true;
+    render();
+    try {
+      await saveSettings();
+    } catch (error) {
+      console.error("[MCU Tracker] Could not save unreleased visibility setting", error);
+      state.includeUnreleased = previous;
+      includeUnreleased.checked = previous;
+      render();
+      alert("Could not save the unreleased visibility setting. Please try again.");
+    } finally {
+      includeUnreleased.disabled = false;
     }
   });
   reset.addEventListener("click", async () => {
@@ -692,6 +743,7 @@ setupSettingsMenu();
   state.sort = settings.sort || "release";
   state.filtersOpen = Boolean(settings.filtersOpen);
   state.includeLegacy = settings.includeLegacy !== false;
+  state.includeUnreleased = settings.includeUnreleased !== false;
   state.manualCompleted = new Set(
     Array.isArray(settings.manualCompleted) ? settings.manualCompleted : []
   );
@@ -699,9 +751,18 @@ setupSettingsMenu();
   updateFilterUI();
   document.getElementById("includeLegacy").checked = state.includeLegacy;
   document.getElementById("includeLegacy").disabled = false;
+  document.getElementById("includeUnreleased").checked = state.includeUnreleased;
+  document.getElementById("includeUnreleased").disabled = false;
   document.getElementById("sort").value = state.sort;
   setFiltersToggle(state.filtersOpen);
   updateStats();
   render();
+  scheduleReleaseRefresh();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      updateStats();
+      render();
+    }
+  });
   window.dispatchEvent(new Event("mcu-tracker-ready"));
 })();

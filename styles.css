@@ -664,7 +664,7 @@ h1 {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.status-button:hover {
+.status-button:hover:not(:disabled) {
   border-color: #777064;
 }
 .status-button.watched:hover {
@@ -743,6 +743,11 @@ h1 {
   color: var(--bg);
   background: var(--accent);
   border-color: var(--accent);
+}
+.status-button:disabled,
+.episode-status:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }
 .episode-number {
   color: #6f6b63;

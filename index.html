@@ -252,6 +252,10 @@
             </span>
             <input id="includeLegacy" type="checkbox" checked disabled />
           </div>
+          <div class="settings-option">
+            <label for="includeUnreleased">Show unreleased titles</label>
+            <input id="includeUnreleased" type="checkbox" checked disabled />
+          </div>
           <button id="resetBtn" class="settings-action" type="button">
             Reset progress
           </button>
@@ -275,12 +279,12 @@
         <div class="progress-card">
           <div class="progress-top">
             <span>Overall progress</span
-            ><strong id="progressText">0 / 94</strong>
+            ><strong id="progressText">0 / 0</strong>
           </div>
           <div class="progress-track"><div id="progressBar"></div></div>
           <div class="progress-meta">
             <span id="percentText">0%</span
-            ><span id="remainingText">94 remaining</span>
+            ><span id="remainingText">0 remaining</span>
           </div>
           <div class="continue-wrap">
             <button
@@ -378,7 +382,7 @@
 
         <section class="summary-row">
           <div id="summaryCountText">
-            <span id="visibleCount">94</span> titles shown
+            <span id="visibleCount">0</span> titles shown
           </div>
           <div class="legend">
             <span class="dot movie-dot"></span> Movie

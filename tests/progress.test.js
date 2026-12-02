@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function createApp(items) {
+function createApp(items, options = {}) {
   const elements = new Map();
   const documentHandlers = {};
   const infoWrapper = {
@@ -34,13 +34,18 @@ function createApp(items) {
           },
           contains(target) {
             return target === this || (id === "settingsMenu" &&
-              (infoWrapper.contains(target) || target === elements.get("includeLegacy")));
+              (infoWrapper.contains(target) || target === elements.get("includeLegacy") ||
+                target === elements.get("includeUnreleased")));
           },
           focus() {
             document.activeElement = this;
           },
           addEventListener(type, handler) {
             this[type] = handler;
+          },
+          appendChild(child) {
+            this.children = this.children || [];
+            this.children.push(child);
           },
           querySelectorAll: () => []
         });
@@ -49,14 +54,31 @@ function createApp(items) {
     },
     addEventListener(type, handler) {
       documentHandlers[type] = handler;
+    },
+    createElement() {
+      return {
+        dataset: {},
+        innerHTML: "",
+        querySelector: () => ({ addEventListener() {} }),
+        querySelectorAll: () => [],
+      };
     }
   };
-  const context = vm.createContext({ document, console });
+  const context = vm.createContext({
+    document,
+    console,
+    window: {},
+    Date: options.Date || Date,
+    setTimeout: options.setTimeout || setTimeout
+  });
   context.MCU_ITEMS = items || [
-    ...Array.from({ length: 64 }, (_, i) => ({ id: `regular-${i}`, type: "movie" })),
+    ...Array.from({ length: 64 }, (_, i) => ({
+      id: `regular-${i}`, type: "movie", releaseDate: "2000-01-01"
+    })),
     ...Array.from({ length: 30 }, (_, i) => ({
       id: `legacy-${i}`,
       type: "movie",
+      releaseDate: "2000-01-01",
       phaseLabel: "Legacy"
     }))
   ];
@@ -68,7 +90,7 @@ function createApp(items) {
   assert.notEqual(bindings, -1);
   vm.runInContext(
     source.slice(0, bindings) +
-      "\nrender = () => {}; saveSettings = async () => {}; setupSettingsMenu();",
+      "\nconst realRender = render; render = () => {}; saveSettings = async () => {}; setupSettingsMenu();",
     context
   );
   return {
@@ -189,10 +211,135 @@ test("Legacy setting excludes only older shows outside Marvel's published timeli
   const visibleIds = Array.from(app.run("includedItems()"), item => item.id);
   for (const id of timelineIds) assert.ok(visibleIds.includes(id), id);
   for (const id of legacyIds) assert.ok(!visibleIds.includes(id), id);
-  assert.equal(app.element("progressText").textContent, `1 / ${items.length - legacyIds.length}`);
+  const released = items.filter(item => app.run(`isReleased(${JSON.stringify(item)})`));
+  assert.equal(app.element("progressText").textContent, `1 / ${released.length - legacyIds.length}`);
   assert.equal(app.run('state.progress.get("series-24")'), "watched");
 
   app.element("includeLegacy").checked = true;
   await app.element("includeLegacy").change();
-  assert.equal(app.element("progressText").textContent, `2 / ${items.length}`);
+  assert.equal(app.element("progressText").textContent, `2 / ${released.length}`);
+});
+
+test("release day controls totals, saved progress, filters, and title and episode controls", async () => {
+  let now = new Date(2030, 4, 9, 23, 59);
+  class Clock extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [now.getTime()]));
+    }
+  }
+  const items = [
+    { id: "past", title: "Past", type: "movie", releaseDate: "2030-05-08", status: "Upcoming", order: 1 },
+    { id: "future", title: "Future", type: "show", releaseDate: "2030-05-10", status: "Released", episodeCount: 2, order: 2 },
+    { id: "later", title: "Later", type: "movie", releaseDate: "2030-05-11", order: 3 }
+  ];
+  const app = createApp(items, { Date: Clock });
+  app.run(`
+    state.progress.set("past", "watched");
+    state.progress.set("future", "in-progress");
+    state.progress.set("future:ep:1", "watched");
+    state.progress.set("later", "watched");
+    updateStats();
+    realRender();
+  `);
+  assert.equal(app.element("progressText").textContent, "1 / 1");
+  assert.equal(app.element("remainingText").textContent, "0 remaining");
+  assert.equal(app.element("continueCount").textContent, "0");
+  assert.equal(app.element("visibleCount").textContent, "3");
+  const rows = app.element("list").children;
+  assert.match(rows[0].innerHTML, />Released<\/span>/);
+  assert.match(rows[1].innerHTML, />Upcoming<\/span>/);
+  assert.match(rows[1].innerHTML, /class="status-button unwatched"[^>]* disabled>/);
+  assert.match(rows[1].innerHTML, /class="episode-status"[^>]* disabled>/);
+  assert.doesNotMatch(rows[1].innerHTML, /episodes tracked|Episode 2 next/);
+  assert.equal(app.run('statusForDisplay(MCU_ITEMS[1])'), "unwatched");
+  await app.run('handleSeasonStatus(MCU_ITEMS[1])');
+  await app.run('handleEpisodeStatus(MCU_ITEMS[1], "future:ep:1")');
+  assert.equal(app.run('state.progress.get("future")'), "in-progress");
+  assert.equal(app.run('state.progress.get("future:ep:1")'), "watched");
+  app.run('state.status = ["in-progress"]');
+  assert.equal(app.run("filteredItems().length"), 0);
+
+  now = new Date(2030, 4, 10, 0, 0);
+  app.run("updateStats(); realRender()");
+  assert.equal(app.element("progressText").textContent, "1 / 2");
+  assert.equal(app.element("remainingText").textContent, "1 remaining");
+  assert.equal(app.element("continueCount").textContent, "1");
+  assert.equal(app.element("visibleCount").textContent, "1");
+  const releasedRow = app.element("list").children.at(-1);
+  assert.match(releasedRow.innerHTML, />Released<\/span>/);
+  assert.match(releasedRow.innerHTML, /1 \/ 2 episodes tracked/);
+  assert.doesNotMatch(releasedRow.innerHTML, / disabled>/);
+  assert.equal(app.run('statusForDisplay(MCU_ITEMS[1])'), "in-progress");
+});
+
+test("unreleased visibility changes only the filtered list and its count", async () => {
+  const items = [
+    { id: "released", title: "Released", type: "movie", releaseDate: "2000-01-01", order: 1 },
+    { id: "future", title: "Future", type: "show", releaseDate: "9999-01-01", order: 2 },
+    { id: "legacy", title: "Legacy", type: "movie", releaseDate: "9999-01-01", phaseLabel: "Legacy", order: 3 }
+  ];
+  const app = createApp(items);
+  app.run(`
+    render = realRender;
+    state.progress.set("released", "in-progress");
+    state.progress.set("future", "watched");
+    updateStats();
+    render();
+  `);
+  assert.equal(app.element("visibleCount").textContent, "3");
+  assert.equal(app.element("progressText").textContent, "0 / 1");
+  assert.equal(app.element("continueCount").textContent, "1");
+
+  app.element("includeUnreleased").checked = false;
+  await app.element("includeUnreleased").change();
+  assert.deepEqual(Array.from(app.run("filteredItems()"), item => item.id), ["released"]);
+  assert.equal(app.element("visibleCount").textContent, "1");
+  assert.equal(app.element("progressText").textContent, "0 / 1");
+  assert.equal(app.element("remainingText").textContent, "1 remaining");
+  assert.equal(app.element("continueCount").textContent, "1");
+  assert.equal(app.run('state.progress.get("future")'), "watched");
+
+  app.run('state.includeLegacy = false; state.type = ["show"]; state.search = "future"');
+  app.element("includeUnreleased").checked = true;
+  await app.element("includeUnreleased").change();
+  assert.deepEqual(Array.from(app.run("filteredItems()"), item => item.id), ["future"]);
+  assert.equal(app.element("visibleCount").textContent, "1");
+  assert.equal(app.element("progressText").textContent, "0 / 1");
+  assert.equal(app.element("continueCount").textContent, "1");
+});
+
+test("unreleased setting restores the prior state if saving fails", async () => {
+  const app = createApp([{ id: "future", type: "movie", releaseDate: "9999-01-01" }]);
+  app.run("render = realRender; saveSettings = async () => { throw new Error('storage error'); }");
+  app.run("console = { error() {} }; messages = []; alert = message => messages.push(message)");
+  app.element("includeUnreleased").checked = false;
+  await app.element("includeUnreleased").change();
+  assert.equal(app.run("state.includeUnreleased"), true);
+  assert.equal(app.element("includeUnreleased").checked, true);
+  assert.equal(app.element("includeUnreleased").disabled, false);
+  assert.equal(app.element("visibleCount").textContent, "1");
+  assert.match(app.run("messages[0]"), /Could not save/);
+});
+
+test("an open app refreshes totals at local midnight", () => {
+  let now = new Date(2030, 4, 9, 23, 59);
+  let scheduled;
+  class Clock extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [now.getTime()]));
+    }
+  }
+  const app = createApp(
+    [{ id: "future", type: "movie", releaseDate: "2030-05-10" }],
+    { Date: Clock, setTimeout: (callback, delay) => { scheduled = { callback, delay }; } }
+  );
+  app.run("render = realRender; state.includeUnreleased = false; updateStats(); render(); scheduleReleaseRefresh()");
+  assert.equal(app.element("progressText").textContent, "0 / 0");
+  assert.equal(app.element("visibleCount").textContent, "0");
+  assert.equal(scheduled.delay, 60_000);
+  now = new Date(2030, 4, 10);
+  scheduled.callback();
+  assert.equal(app.element("progressText").textContent, "0 / 1");
+  assert.equal(app.element("visibleCount").textContent, "1");
+  assert.equal(scheduled.delay, 24 * 60 * 60 * 1000);
 });
