@@ -1,4 +1,4 @@
-const CACHE_NAME = "mcu-tracker-v35";
+const CACHE_NAME = "mcu-tracker-v38";
 
 const APP_SHELL = [
   "./",

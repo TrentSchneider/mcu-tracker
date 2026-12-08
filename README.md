@@ -51,6 +51,10 @@ The info button beside the setting explains Legacy titles; hover over it or acti
 
 The **App icon badge** checkbox is off by default and appears only when the browser supports app badging. Unsupported platforms do not update a badge or change the saved preference. When enabled in a supported installed app, choose completed titles, remaining titles (including in-progress titles), or rounded completion percentage for the current type, status, and search filters. Turning it off hides the selection and clears the badge but retains the selected option. Legacy visibility also applies, and unreleased titles are excluded. A zero value or an empty view clears the badge. The badge refreshes while the app is open or when it returns to the foreground; it does not update in the background when the app is closed. On iPhone and iPad, notification permission and the app's badge setting must be enabled in system settings.
 
+**Released today banner & button** (on by default) shows a dismissible banner the first time the app is opened on a release day, and adds a "Released today" button to the progress card (hidden when nothing releases that day) that opens a list; picking a title scrolls to it.
+
+**Calendar reminders** opens a checklist of upcoming titles (respecting the Legacy setting). Create a calendar named "MCU Tracker" in the Calendar app first, then add the selected titles; the app generates an `.ics` offline with a 9:00 AM event and alert per title and remembers what was added. Events use stable IDs so re-importing updates them. A PWA cannot delete calendar events, so delete the "MCU Tracker" calendar to remove them all. The experimental cancellation file cancels previously added titles, but Apple Calendar may ignore it for plain imports.
+
 The settings menu also lets you reset all saved progress. The reset requires confirmation and leaves filter, sorting, Legacy, unreleased-title, and badge preferences unchanged.
 
 Progress is stored in the browser's IndexedDB database named `mcu-tracker`, in the `progress` object store. It is local to the browser/origin and requires no account or server.

@@ -1,4 +1,4 @@
-const APP_VERSION = "v35";
+const APP_VERSION = "v38";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -17,6 +17,9 @@ const state = {
   includeUnreleased: true,
   badgeEnabled: false,
   badgeMode: "completed",
+  showReleaseToday: true,
+  lastBannerDate: "",
+  calendarExported: [],
   progress: new Map(),
   expandedSeasons: new Set(),
   manualCompleted: new Set()
@@ -109,6 +112,9 @@ async function saveSettings() {
         includeUnreleased: state.includeUnreleased,
         badgeEnabled: state.badgeEnabled,
         badgeMode: state.badgeMode,
+        showReleaseToday: state.showReleaseToday,
+        lastBannerDate: state.lastBannerDate,
+        calendarExported: state.calendarExported,
         manualCompleted: [...state.manualCompleted]
       },
       SETTINGS_KEY
@@ -139,13 +145,185 @@ function itemStatus(id) {
   return state.progress.get(id) || "unwatched";
 }
 
-function isReleased(item, today = new Date()) {
-  const localDate = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0")
+function localDateString(date = new Date()) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
   ].join("-");
-  return item.releaseDate <= localDate;
+}
+
+function isReleased(item, today = new Date()) {
+  return item.releaseDate <= localDateString(today);
+}
+
+function releasedToday(today = new Date()) {
+  const date = localDateString(today);
+  return includedItems()
+    .filter(item => item.releaseDate === date)
+    .sort((a, b) => a.order - b.order);
+}
+
+function releaseTitles(items) {
+  return items.map(item => item.title).join(", ");
+}
+
+function renderReleaseToday() {
+  const items = state.showReleaseToday ? releasedToday() : [];
+  const button = document.getElementById("releasedTodayBtn");
+  const list = document.getElementById("releasedTodayList");
+  const count = document.getElementById("releasedTodayCount");
+  if (button) button.hidden = items.length === 0;
+  if (count) count.textContent = String(items.length);
+  if (list) {
+    list.innerHTML = items
+      .map(
+        item =>
+          `<li><button class="released-today-item" type="button" data-item-id="${item.id}"><strong>${escapeHTML(item.title)}</strong><small>${item.type === "movie" ? "Movie" : "Show"} · ${escapeHTML(item.phaseLabel || `Phase ${item.phase}`)}</small></button></li>`
+      )
+      .join("");
+    list
+      .querySelectorAll(".released-today-item")
+      .forEach(btn =>
+        btn.addEventListener("click", () => {
+          closeReleaseModal();
+          jumpToItem(btn.dataset.itemId);
+        })
+      );
+  }
+}
+
+function closeReleaseModal() {
+  const modal = document.getElementById("releasedTodayModal");
+  if (modal) modal.hidden = true;
+}
+
+function hideReleaseBanner() {
+  const banner = document.getElementById("releaseBanner");
+  if (banner) banner.hidden = true;
+}
+
+// Shows the banner once per release day.
+function maybeShowReleaseBanner(today = new Date()) {
+  const date = localDateString(today);
+  const items = releasedToday(today);
+  if (!state.showReleaseToday || !items.length) {
+    hideReleaseBanner();
+    return;
+  }
+  if (state.lastBannerDate === date) return;
+  const text = document.getElementById("releaseBannerText");
+  const banner = document.getElementById("releaseBanner");
+  if (!text || !banner) return;
+  text.textContent = `Released today: ${releaseTitles(items)}`;
+  banner.hidden = false;
+  state.lastBannerDate = date;
+  saveSettings().catch(error =>
+    console.error("[MCU Tracker] Could not save banner state", error)
+  );
+}
+
+function icsEscape(text) {
+  return String(text).replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n");
+}
+
+function upcomingItems(now = new Date()) {
+  const today = localDateString(now);
+  return includedItems()
+    .filter(item => item.releaseDate >= today)
+    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) || a.order - b.order);
+}
+
+function buildReleaseCalendar(ids, cancel = false, now = new Date()) {
+  const today = localDateString(now);
+  const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//MCU Tracker//Releases//EN",
+    "CALSCALE:GREGORIAN",
+    `METHOD:${cancel ? "CANCEL" : "PUBLISH"}`,
+    "X-WR-CALNAME:MCU Tracker"
+  ];
+  const selected = new Set(ids);
+  MCU_ITEMS.filter(item => selected.has(item.id))
+    .filter(item => cancel || item.releaseDate >= today)
+    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) || a.order - b.order)
+    .forEach(item => {
+      const day = item.releaseDate.replace(/-/g, "");
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${item.id}@mcu-tracker`,
+        `DTSTAMP:${stamp}`,
+        `SEQUENCE:${now.getTime() / 1000 | 0}`,
+        `DTSTART:${day}T090000`,
+        `DTEND:${day}T093000`,
+        `SUMMARY:${icsEscape(`${item.title} releases`)}`,
+        `STATUS:${cancel ? "CANCELLED" : "CONFIRMED"}`
+      );
+      if (!cancel)
+        lines.push(
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${icsEscape(`${item.title} releases today`)}`,
+          "TRIGGER:PT0S",
+          "END:VALARM"
+        );
+      lines.push("END:VEVENT");
+    });
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
+function downloadReleaseCalendar(ids, cancel) {
+  const blob = new Blob([buildReleaseCalendar(ids, cancel)], {
+    type: "text/calendar;charset=utf-8"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = cancel ? "mcu-releases-cancel.ics" : "mcu-releases.ics";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function renderCalendarList() {
+  const list = document.getElementById("calendarList");
+  if (!list) return;
+  const upcoming = upcomingItems();
+  const exported = new Set(state.calendarExported);
+  list.innerHTML = upcoming.length
+    ? upcoming
+        .map(
+          item =>
+            `<li><label><input type="checkbox" value="${item.id}"${exported.has(item.id) ? " checked" : ""} /><span><strong>${escapeHTML(item.title)}</strong><small>${item.releaseDate}${exported.has(item.id) ? " · added" : ""}</small></span></label></li>`
+        )
+        .join("")
+    : `<li class="continue-empty">No upcoming releases.</li>`;
+}
+
+function selectedCalendarIds() {
+  const list = document.getElementById("calendarList");
+  return [...list.querySelectorAll("input:checked")].map(input => input.value);
+}
+
+async function exportCalendar(cancel) {
+  const ids = cancel ? state.calendarExported.slice() : selectedCalendarIds();
+  if (!ids.length) return;
+  downloadReleaseCalendar(ids, cancel);
+  const previous = state.calendarExported;
+  state.calendarExported = cancel
+    ? []
+    : [...new Set([...previous, ...ids])];
+  try {
+    await saveSettings();
+  } catch (error) {
+    console.error("[MCU Tracker] Could not save calendar selection", error);
+    state.calendarExported = previous;
+  }
+  renderCalendarList();
 }
 
 function seasonEpisodeStates(item) {
@@ -492,6 +670,7 @@ function updateStats() {
       ? `${inProgress} in progress`
       : "None in progress";
   renderContinueWatching();
+  renderReleaseToday();
 }
 
 function renderContinueWatching() {
@@ -531,6 +710,7 @@ function scheduleReleaseRefresh() {
   setTimeout(() => {
     updateStats();
     render();
+    maybeShowReleaseBanner();
     scheduleReleaseRefresh();
   }, midnight - now);
 }
@@ -588,9 +768,11 @@ function setupSettingsMenu() {
   const badgeEnabled = document.getElementById("badgeEnabled");
   const badgeOptions = document.getElementById("badgeOptions");
   const badgeMode = document.getElementById("badgeMode");
+  const chooseCalendar = document.getElementById("chooseCalendar");
+  const showReleaseToday = document.getElementById("showReleaseToday");
   const legacyInfo = document.getElementById("legacyInfo");
   const legacyInfoText = document.getElementById("legacyInfoText");
-  if (!toggle || !menu || !reset || !includeLegacy || !includeUnreleased || !badgeEnabled || !badgeOptions || !badgeMode || !legacyInfo || !legacyInfoText)
+  if (!toggle || !menu || !reset || !includeLegacy || !includeUnreleased || !badgeEnabled || !badgeOptions || !badgeMode || !chooseCalendar || !showReleaseToday || !legacyInfo || !legacyInfoText)
     return;
 
   let infoPinned = false;
@@ -718,6 +900,30 @@ function setupSettingsMenu() {
   badgeMode.addEventListener("change", () =>
     saveBadgeSetting(state.badgeEnabled, badgeMode.value)
   );
+  chooseCalendar.addEventListener("click", () => {
+    setOpen(false);
+    renderCalendarList();
+    document.getElementById("calendarModal").hidden = false;
+  });
+  showReleaseToday.addEventListener("change", async () => {
+    const previous = state.showReleaseToday;
+    state.showReleaseToday = showReleaseToday.checked;
+    showReleaseToday.disabled = true;
+    try {
+      await saveSettings();
+      if (!state.showReleaseToday) hideReleaseBanner();
+      renderReleaseToday();
+      maybeShowReleaseBanner();
+    } catch (error) {
+      console.error("[MCU Tracker] Could not save release banner setting", error);
+      state.showReleaseToday = previous;
+      showReleaseToday.checked = previous;
+      renderReleaseToday();
+      alert("Could not save the setting. Please try again.");
+    } finally {
+      showReleaseToday.disabled = false;
+    }
+  });
   reset.addEventListener("click", async () => {
     setOpen(false);
     if (
@@ -786,8 +992,43 @@ document.getElementById("sort").addEventListener("change", e => {
   saveSettings();
 });
 
+function setupReleaseToday() {
+  const button = document.getElementById("releasedTodayBtn");
+  const modal = document.getElementById("releasedTodayModal");
+  const close = document.getElementById("releasedTodayClose");
+  const bannerClose = document.getElementById("releaseBannerClose");
+  if (!button || !modal || !close || !bannerClose) return;
+  button.addEventListener("click", () => {
+    modal.hidden = false;
+    close.focus();
+  });
+  close.addEventListener("click", closeReleaseModal);
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closeReleaseModal();
+  });
+  bannerClose.addEventListener("click", hideReleaseBanner);
+  const calModal = document.getElementById("calendarModal");
+  const calClose = () => (calModal.hidden = true);
+  document.getElementById("calendarClose").addEventListener("click", calClose);
+  calModal.addEventListener("click", event => {
+    if (event.target === calModal) calClose();
+  });
+  document.getElementById("calendarAdd").addEventListener("click", () => exportCalendar(false));
+  document.getElementById("calendarCancel").addEventListener("click", () => exportCalendar(true));
+  document.getElementById("calendarAll").addEventListener("click", () =>
+    document.querySelectorAll("#calendarList input").forEach(i => (i.checked = true))
+  );
+  document.getElementById("calendarNone").addEventListener("click", () =>
+    document.querySelectorAll("#calendarList input").forEach(i => (i.checked = false))
+  );
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !modal.hidden) closeReleaseModal();
+  });
+}
+
 setupFiltersToggle();
 setupContinueWatching();
+setupReleaseToday();
 setupSettingsMenu();
 
 (async () => {
@@ -825,6 +1066,12 @@ setupSettingsMenu();
   state.badgeMode = validBadgeMode
     ? settings.badgeMode
     : "completed";
+  state.showReleaseToday = settings.showReleaseToday !== false;
+  state.calendarExported = Array.isArray(settings.calendarExported)
+    ? settings.calendarExported.filter(id => MCU_ITEMS.some(item => item.id === id))
+    : [];
+  state.lastBannerDate =
+    typeof settings.lastBannerDate === "string" ? settings.lastBannerDate : "";
   state.manualCompleted = new Set(
     Array.isArray(settings.manualCompleted) ? settings.manualCompleted : []
   );
@@ -843,15 +1090,19 @@ setupSettingsMenu();
   document.getElementById("badgeSetting").hidden = !badgeSupported;
   badgeEnabled.disabled = !badgeSupported;
   badgeMode.disabled = !badgeSupported;
+  document.getElementById("showReleaseToday").checked = state.showReleaseToday;
+  document.getElementById("showReleaseToday").disabled = false;
   document.getElementById("sort").value = state.sort;
   setFiltersToggle(state.filtersOpen);
   updateStats();
   render();
+  maybeShowReleaseBanner();
   scheduleReleaseRefresh();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       updateStats();
       render();
+      maybeShowReleaseBanner();
     }
   });
   window.dispatchEvent(new Event("mcu-tracker-ready"));

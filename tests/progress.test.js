@@ -605,3 +605,38 @@ test("enabling a badge on iOS requests notification permission in the change ges
   await change;
   assert.deepEqual(calls, [true]);
 });
+
+test("release banner shows once per release day and the button lists today's titles", () => {
+  const app = createApp([
+    { id: "a", title: "A", type: "movie", releaseDate: "2026-12-07", order: 1 },
+    { id: "b", title: "B", type: "show", releaseDate: "2026-12-07", order: 2 },
+    { id: "c", title: "C", type: "movie", releaseDate: "2026-12-08", order: 3 }
+  ]);
+  app.run(`
+    const now = new Date(2026, 11, 7, 8, 0);
+    maybeShowReleaseBanner(now);
+  `);
+  assert.equal(app.element("releaseBanner").hidden, false);
+  assert.equal(app.element("releaseBannerText").textContent, "Released today: A, B");
+  app.run("hideReleaseBanner(); maybeShowReleaseBanner(new Date(2026, 11, 7, 12, 0));");
+  assert.equal(app.element("releaseBanner").hidden, true);
+  assert.equal(app.run("releasedToday(new Date(2026, 11, 8)).length"), 1);
+});
+
+test("calendar export includes only selected upcoming titles, and cancel covers exported ones", () => {
+  const app = createApp([
+    { id: "a", title: "A", type: "movie", releaseDate: "2026-12-06", order: 1 },
+    { id: "b", title: "B; C", type: "movie", releaseDate: "2026-12-08", order: 2 },
+    { id: "c", title: "D", type: "movie", releaseDate: "2026-12-09", order: 3 }
+  ]);
+  const ics = app.run('buildReleaseCalendar(["a", "b"], false, new Date(2026, 11, 7, 8, 0))');
+  assert.match(ics, /UID:b@mcu-tracker/);
+  assert.doesNotMatch(ics, /UID:a@|UID:c@/);
+  assert.match(ics, /DTSTART:20261208T090000/);
+  assert.match(ics, /SUMMARY:B\\; C releases/);
+  assert.match(ics, /BEGIN:VALARM/);
+  const cancel = app.run('buildReleaseCalendar(["b"], true, new Date(2026, 11, 7, 8, 0))');
+  assert.match(cancel, /METHOD:CANCEL/);
+  assert.match(cancel, /UID:b@/);
+  assert.doesNotMatch(cancel, /VALARM/);
+});
