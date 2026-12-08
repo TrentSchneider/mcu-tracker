@@ -68,6 +68,7 @@ function createApp(items, options = {}) {
     document,
     console,
     window: {},
+    navigator: options.navigator || {},
     Date: options.Date || Date,
     setTimeout: options.setTimeout || setTimeout
   });
@@ -90,7 +91,7 @@ function createApp(items, options = {}) {
   assert.notEqual(bindings, -1);
   vm.runInContext(
     source.slice(0, bindings) +
-      "\nconst realRender = render; render = () => {}; saveSettings = async () => {}; setupSettingsMenu();",
+      "\nconst realRender = render; const realSaveSettings = saveSettings; render = () => {}; saveSettings = async () => {}; setupSettingsMenu();",
     context
   );
   return {
@@ -342,4 +343,265 @@ test("an open app refreshes totals at local midnight", () => {
   assert.equal(app.element("progressText").textContent, "0 / 1");
   assert.equal(app.element("visibleCount").textContent, "1");
   assert.equal(scheduled.delay, 24 * 60 * 60 * 1000);
+});
+
+test("app badge follows the filtered released titles and derived season progress", async () => {
+  const calls = [];
+  const app = createApp([
+    { id: "done", title: "Done", type: "movie", releaseDate: "2000-01-01", order: 1 },
+    { id: "started", title: "Started", type: "show", releaseDate: "2000-01-01", episodeCount: 2, order: 2 },
+    { id: "todo", title: "Todo", type: "movie", releaseDate: "2000-01-01", phaseLabel: "Legacy", order: 3 },
+    { id: "future", title: "Future", type: "movie", releaseDate: "9999-01-01", order: 4 }
+  ], {
+    navigator: {
+      setAppBadge: async value => calls.push(value),
+      clearAppBadge: async () => calls.push("clear")
+    }
+  });
+  app.run(`
+    render = realRender;
+    state.progress.set("done", "watched");
+    state.progress.set("started:ep:1", "watched");
+    state.progress.set("future", "watched");
+    state.badgeEnabled = true;
+    state.badgeMode = "remaining";
+    render();
+  `);
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), 2);
+
+  app.run('state.badgeMode = "percentage"; render()');
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), 33);
+  app.run('state.includeLegacy = false; render()');
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), 50);
+  app.run('state.type = ["show"]; state.badgeMode = "remaining"; render()');
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), 1);
+  app.run('state.progress.set("started:ep:2", "watched"); state.badgeMode = "completed"; render()');
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), 1);
+  app.run('state.status = ["unwatched"]; render()');
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), "clear");
+  app.run('state.status = ["watched"]; state.search = "missing"; render()');
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), "clear");
+  app.run('state.search = ""; state.badgeEnabled = false; render()');
+  await app.run("badgeUpdate");
+  assert.equal(calls.at(-1), "clear");
+});
+
+test("badge setting saves, updates, and restores after a storage failure", async () => {
+  const calls = [];
+  const app = createApp([
+    { id: "done", title: "Done", type: "movie", releaseDate: "2000-01-01" }
+  ], {
+    navigator: {
+      setAppBadge: async value => calls.push(value),
+      clearAppBadge: async () => calls.push("clear")
+    }
+  });
+  app.run('state.progress.set("done", "watched"); saved = null; saveSettings = async () => { saved = [state.badgeEnabled, state.badgeMode]; }');
+  app.element("badgeEnabled").checked = true;
+  await app.element("badgeEnabled").change();
+  await app.run("badgeUpdate");
+  assert.deepEqual(Array.from(app.run("saved")), [true, "completed"]);
+  assert.equal(calls.at(-1), 1);
+  assert.equal(app.element("badgeOptions").hidden, false);
+
+  app.element("badgeMode").value = "remaining";
+  await app.element("badgeMode").change();
+  await app.run("badgeUpdate");
+  assert.deepEqual(Array.from(app.run("saved")), [true, "remaining"]);
+  assert.equal(calls.at(-1), "clear");
+
+  app.element("badgeEnabled").checked = false;
+  await app.element("badgeEnabled").change();
+  await app.run("badgeUpdate");
+  assert.equal(app.element("badgeOptions").hidden, true);
+  assert.equal(app.element("badgeMode").value, "remaining");
+  assert.equal(calls.at(-1), "clear");
+  app.element("badgeEnabled").checked = true;
+  await app.element("badgeEnabled").change();
+  assert.equal(app.element("badgeOptions").hidden, false);
+  assert.equal(app.element("badgeMode").value, "remaining");
+
+  app.run("console = { error() {} }; messages = []; alert = message => messages.push(message); saveSettings = async () => { throw new Error('storage error'); }");
+  app.element("badgeEnabled").checked = false;
+  await app.element("badgeEnabled").change();
+  await app.run("badgeUpdate");
+  assert.equal(app.run("state.badgeEnabled"), true);
+  assert.equal(app.element("badgeEnabled").checked, true);
+  assert.equal(app.element("badgeOptions").hidden, false);
+  assert.equal(app.run("state.badgeMode"), "remaining");
+  assert.equal(app.element("badgeMode").value, "remaining");
+  assert.equal(app.element("badgeMode").disabled, false);
+  assert.equal(calls.at(-1), "clear");
+  assert.match(app.run("messages[0]"), /Could not save/);
+  app.element("badgeMode").value = "percentage";
+  await app.element("badgeMode").change();
+  assert.equal(app.element("badgeMode").value, "remaining");
+  assert.equal(app.run("state.badgeMode"), "remaining");
+});
+
+test("badge updates are serialized and continue after an API failure", async () => {
+  const calls = [];
+  let release;
+  const app = createApp([
+    { id: "done", title: "Done", type: "movie", releaseDate: "2000-01-01" }
+  ], {
+    navigator: {
+      setAppBadge: value => {
+        calls.push(value);
+        return new Promise(resolve => { release = resolve; });
+      },
+      clearAppBadge: async () => { calls.push("clear"); throw new Error("unavailable"); }
+    }
+  });
+  app.run('console = { error() {} }; state.progress.set("done", "watched"); state.badgeEnabled = true; updateAppBadge(filteredItems()); state.badgeEnabled = false; updateAppBadge(filteredItems())');
+  await Promise.resolve();
+  assert.deepEqual(calls, [1]);
+  release();
+  await app.run("badgeUpdate");
+  assert.deepEqual(calls, [1, "clear"]);
+  app.run('state.badgeEnabled = true; updateAppBadge(filteredItems())');
+  await Promise.resolve();
+  assert.deepEqual(calls, [1, "clear", 1]);
+  release();
+  await app.run("badgeUpdate");
+});
+
+test("badge preference is persisted and restored, defaulting to off", async () => {
+  const app = createApp([], {
+    navigator: { setAppBadge: async () => {}, clearAppBadge: async () => {} }
+  });
+  app.run(`
+    stored = null;
+    openDB = async () => ({
+      transaction() {
+        const tx = {
+          objectStore() { return { put(value) { stored = value; } }; }
+        };
+        Promise.resolve().then(() => tx.oncomplete());
+        return tx;
+      }
+    });
+    state.badgeEnabled = false;
+    state.badgeMode = "remaining";
+  `);
+  await app.run("realSaveSettings()");
+  assert.equal(app.run("stored.badgeMode"), "remaining");
+  assert.equal(app.run("stored.badgeEnabled"), false);
+
+  const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const startup = source.slice(source.lastIndexOf("(async () => {"));
+  app.run(`
+    getAllProgress = async () => new Map();
+    getSettings = async () => stored;
+    updateFilterUI = () => {};
+    setFiltersToggle = () => {};
+    updateStats = () => {};
+    scheduleReleaseRefresh = () => {};
+    window.dispatchEvent = () => {};
+    Event = class {};
+  `);
+  await app.run(startup);
+  assert.equal(app.run("state.badgeMode"), "remaining");
+  assert.equal(app.run("state.badgeEnabled"), false);
+  assert.equal(app.element("badgeMode").value, "remaining");
+  assert.equal(app.element("badgeEnabled").checked, false);
+  assert.equal(app.element("badgeSetting").hidden, false);
+  assert.equal(app.element("badgeOptions").hidden, true);
+  assert.equal(app.element("badgeMode").disabled, false);
+  app.run("stored = { badgeMode: 'percentage' }");
+  await app.run(startup);
+  assert.equal(app.run("state.badgeEnabled"), true);
+  assert.equal(app.element("badgeOptions").hidden, false);
+  assert.equal(app.element("badgeMode").value, "percentage");
+  app.run("stored = {}; state.badgeEnabled = true");
+  await app.run(startup);
+  assert.equal(app.run("state.badgeEnabled"), false);
+  assert.equal(app.run("state.badgeMode"), "completed");
+  assert.equal(app.element("badgeOptions").hidden, true);
+  app.run("stored = { badgeMode: 'invalid' }");
+  await app.run(startup);
+  assert.equal(app.run("state.badgeEnabled"), false);
+  assert.equal(app.run("state.badgeMode"), "completed");
+});
+
+test("unsupported badging hides the setting without changing saved preferences", async () => {
+  const calls = [];
+  const app = createApp([
+    { id: "done", type: "movie", releaseDate: "2000-01-01" }
+  ], {
+    navigator: { setAppBadge: async value => calls.push(value) }
+  });
+  const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const startup = source.slice(source.lastIndexOf("(async () => {"));
+  app.run(`
+    stored = { badgeEnabled: true, badgeMode: "completed" };
+    getAllProgress = async () => new Map([["done", "watched"]]);
+    getSettings = async () => stored;
+    openDB = async () => ({
+      transaction() {
+        const tx = {
+          objectStore() { return { put(value) { stored = value; } }; }
+        };
+        Promise.resolve().then(() => tx.oncomplete());
+        return tx;
+      }
+    });
+    updateFilterUI = () => {};
+    setFiltersToggle = () => {};
+    updateStats = () => {};
+    scheduleReleaseRefresh = () => {};
+    window.dispatchEvent = () => {};
+    Event = class {};
+  `);
+  await app.run(startup);
+  app.run("updateAppBadge(filteredItems())");
+  await app.run("badgeUpdate");
+  assert.equal(app.element("badgeSetting").hidden, true);
+  assert.equal(app.element("badgeEnabled").disabled, true);
+  assert.equal(app.element("badgeMode").disabled, true);
+  assert.deepEqual(calls, []);
+  await app.run("realSaveSettings()");
+  assert.equal(app.run("stored.badgeEnabled"), true);
+  assert.equal(app.run("stored.badgeMode"), "completed");
+
+  app.run("navigator.clearAppBadge = async () => {}");
+  await app.run(startup);
+  app.run("updateAppBadge(filteredItems())");
+  await app.run("badgeUpdate");
+  assert.equal(app.element("badgeSetting").hidden, false);
+  assert.equal(app.element("badgeEnabled").disabled, false);
+  assert.equal(app.element("badgeEnabled").checked, true);
+  assert.equal(app.element("badgeOptions").hidden, false);
+  assert.deepEqual(calls, [1]);
+});
+
+test("enabling a badge on iOS requests notification permission in the change gesture", async () => {
+  const calls = [];
+  const app = createApp([], {
+    navigator: {
+      platform: "iPhone",
+      setAppBadge: async () => {},
+      clearAppBadge: async () => {}
+    }
+  });
+  app.run(`
+    Notification = {
+      permission: "default",
+      requestPermission() { permissionRequested = true; return Promise.resolve("granted"); }
+    };
+    window.Notification = Notification;
+    permissionRequested = false;
+  `);
+  app.element("badgeEnabled").checked = true;
+  const change = app.element("badgeEnabled").change();
+  calls.push(app.run("permissionRequested"));
+  await change;
+  assert.deepEqual(calls, [true]);
 });

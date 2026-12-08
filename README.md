@@ -49,7 +49,9 @@ The **Show unreleased titles** setting is enabled by default. When enabled, upco
 
 The info button beside the setting explains Legacy titles; hover over it or activate it with a tap, click, or keyboard.
 
-The settings menu also lets you reset all saved progress. The reset requires confirmation and leaves filter, sorting, Legacy, and unreleased-title preferences unchanged.
+The **App icon badge** checkbox is off by default and appears only when the browser supports app badging. Unsupported platforms do not update a badge or change the saved preference. When enabled in a supported installed app, choose completed titles, remaining titles (including in-progress titles), or rounded completion percentage for the current type, status, and search filters. Turning it off hides the selection and clears the badge but retains the selected option. Legacy visibility also applies, and unreleased titles are excluded. A zero value or an empty view clears the badge. The badge refreshes while the app is open or when it returns to the foreground; it does not update in the background when the app is closed. On iPhone and iPad, notification permission and the app's badge setting must be enabled in system settings.
+
+The settings menu also lets you reset all saved progress. The reset requires confirmation and leaves filter, sorting, Legacy, unreleased-title, and badge preferences unchanged.
 
 Progress is stored in the browser's IndexedDB database named `mcu-tracker`, in the `progress` object store. It is local to the browser/origin and requires no account or server.
 
@@ -75,7 +77,7 @@ Legacy television seasons often span multiple MCU film events, so their story-or
 
 ## PWA
 
-The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v32`.
+The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v35`.
 
 The service worker uses a network-first strategy for navigation so an available newer `index.html` can be picked up, while the versioned cache provides the complete app shell for offline use. Installing a new application version does not affect the `mcu-tracker` IndexedDB database or saved progress.
 

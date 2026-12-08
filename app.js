@@ -1,4 +1,4 @@
-const APP_VERSION = "v32";
+const APP_VERSION = "v35";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -15,6 +15,8 @@ const state = {
   filtersOpen: false,
   includeLegacy: true,
   includeUnreleased: true,
+  badgeEnabled: false,
+  badgeMode: "completed",
   progress: new Map(),
   expandedSeasons: new Set(),
   manualCompleted: new Set()
@@ -105,6 +107,8 @@ async function saveSettings() {
         filtersOpen: state.filtersOpen,
         includeLegacy: state.includeLegacy,
         includeUnreleased: state.includeUnreleased,
+        badgeEnabled: state.badgeEnabled,
+        badgeMode: state.badgeMode,
         manualCompleted: [...state.manualCompleted]
       },
       SETTINGS_KEY
@@ -209,6 +213,31 @@ function filteredItems() {
     if (av > bv) return 1;
     return a.order - b.order;
   });
+}
+
+let badgeUpdate = Promise.resolve();
+
+function supportsAppBadging() {
+  return typeof navigator.setAppBadge === "function" &&
+    typeof navigator.clearAppBadge === "function";
+}
+
+function updateAppBadge(items) {
+  if (!supportsAppBadging()) return;
+  const released = items.filter(item => isReleased(item));
+  const done = released.filter(item => statusForDisplay(item) === "watched").length;
+  const value = !state.badgeEnabled
+    ? 0
+    : state.badgeMode === "completed"
+    ? done
+    : state.badgeMode === "remaining"
+      ? released.length - done
+      : state.badgeMode === "percentage" && released.length
+        ? Math.round((done / released.length) * 100)
+        : 0;
+  badgeUpdate = badgeUpdate
+    .then(() => value ? navigator.setAppBadge(value) : navigator.clearAppBadge())
+    .catch(error => console.error("[MCU Tracker] Could not update app badge", error));
 }
 
 function allSelected(group) {
@@ -369,6 +398,7 @@ function render() {
   const list = document.getElementById("list");
   const empty = document.getElementById("empty");
   const visible = filteredItems();
+  updateAppBadge(visible);
   list.innerHTML = "";
   visible.forEach(item => {
     const row = document.createElement("article");
@@ -555,9 +585,12 @@ function setupSettingsMenu() {
   const reset = document.getElementById("resetBtn");
   const includeLegacy = document.getElementById("includeLegacy");
   const includeUnreleased = document.getElementById("includeUnreleased");
+  const badgeEnabled = document.getElementById("badgeEnabled");
+  const badgeOptions = document.getElementById("badgeOptions");
+  const badgeMode = document.getElementById("badgeMode");
   const legacyInfo = document.getElementById("legacyInfo");
   const legacyInfoText = document.getElementById("legacyInfoText");
-  if (!toggle || !menu || !reset || !includeLegacy || !includeUnreleased || !legacyInfo || !legacyInfoText)
+  if (!toggle || !menu || !reset || !includeLegacy || !includeUnreleased || !badgeEnabled || !badgeOptions || !badgeMode || !legacyInfo || !legacyInfoText)
     return;
 
   let infoPinned = false;
@@ -644,6 +677,47 @@ function setupSettingsMenu() {
       includeUnreleased.disabled = false;
     }
   });
+  const saveBadgeSetting = async (enabled, mode) => {
+    const previousEnabled = state.badgeEnabled;
+    const previousMode = state.badgeMode;
+    state.badgeEnabled = enabled;
+    state.badgeMode = mode;
+    badgeOptions.hidden = !enabled;
+    badgeEnabled.disabled = true;
+    badgeMode.disabled = true;
+    const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.platform) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (enabled && !previousEnabled && isAppleMobile && window.Notification &&
+        Notification.permission === "default") {
+      try {
+        await Notification.requestPermission();
+      } catch (error) {
+        console.error("[MCU Tracker] Could not request notification permission", error);
+      }
+    }
+    try {
+      await saveSettings();
+      updateAppBadge(filteredItems());
+    } catch (error) {
+      console.error("[MCU Tracker] Could not save badge setting", error);
+      state.badgeEnabled = previousEnabled;
+      state.badgeMode = previousMode;
+      badgeEnabled.checked = previousEnabled;
+      badgeOptions.hidden = !previousEnabled;
+      badgeMode.value = previousMode;
+      updateAppBadge(filteredItems());
+      alert("Could not save the badge setting. Please try again.");
+    } finally {
+      badgeEnabled.disabled = false;
+      badgeMode.disabled = false;
+    }
+  };
+  badgeEnabled.addEventListener("change", () =>
+    saveBadgeSetting(badgeEnabled.checked, state.badgeMode)
+  );
+  badgeMode.addEventListener("change", () =>
+    saveBadgeSetting(state.badgeEnabled, badgeMode.value)
+  );
   reset.addEventListener("click", async () => {
     setOpen(false);
     if (
@@ -744,6 +818,13 @@ setupSettingsMenu();
   state.filtersOpen = Boolean(settings.filtersOpen);
   state.includeLegacy = settings.includeLegacy !== false;
   state.includeUnreleased = settings.includeUnreleased !== false;
+  const validBadgeMode = ["completed", "remaining", "percentage"].includes(settings.badgeMode);
+  state.badgeEnabled = typeof settings.badgeEnabled === "boolean"
+    ? settings.badgeEnabled
+    : validBadgeMode;
+  state.badgeMode = validBadgeMode
+    ? settings.badgeMode
+    : "completed";
   state.manualCompleted = new Set(
     Array.isArray(settings.manualCompleted) ? settings.manualCompleted : []
   );
@@ -753,6 +834,15 @@ setupSettingsMenu();
   document.getElementById("includeLegacy").disabled = false;
   document.getElementById("includeUnreleased").checked = state.includeUnreleased;
   document.getElementById("includeUnreleased").disabled = false;
+  const badgeMode = document.getElementById("badgeMode");
+  const badgeEnabled = document.getElementById("badgeEnabled");
+  badgeEnabled.checked = state.badgeEnabled;
+  document.getElementById("badgeOptions").hidden = !state.badgeEnabled;
+  badgeMode.value = state.badgeMode;
+  const badgeSupported = supportsAppBadging();
+  document.getElementById("badgeSetting").hidden = !badgeSupported;
+  badgeEnabled.disabled = !badgeSupported;
+  badgeMode.disabled = !badgeSupported;
   document.getElementById("sort").value = state.sort;
   setFiltersToggle(state.filtersOpen);
   updateStats();

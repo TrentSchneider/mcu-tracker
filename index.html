@@ -256,6 +256,23 @@
             <label for="includeUnreleased">Show unreleased titles</label>
             <input id="includeUnreleased" type="checkbox" checked disabled />
           </div>
+          <div id="badgeSetting" hidden>
+            <div class="settings-option">
+              <label for="badgeEnabled">App icon badge</label>
+              <input id="badgeEnabled" type="checkbox" aria-controls="badgeOptions" aria-describedby="badgeSupport" disabled />
+            </div>
+            <div class="settings-badge">
+              <div id="badgeOptions" hidden>
+                <label for="badgeMode">Badge display</label>
+                <select id="badgeMode" aria-describedby="badgeSupport" disabled>
+                  <option value="completed">Completed titles</option>
+                  <option value="remaining">Remaining titles</option>
+                  <option value="percentage">Completion percentage</option>
+                </select>
+              </div>
+              <p id="badgeSupport">Uses the current filters. On iPhone and iPad, allow notifications and badges in Settings.</p>
+            </div>
+          </div>
           <button id="resetBtn" class="settings-action" type="button">
             Reset progress
           </button>
