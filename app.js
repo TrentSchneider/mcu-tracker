@@ -1,4 +1,4 @@
-const APP_VERSION = "v41";
+const APP_VERSION = "v42";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -398,6 +398,32 @@ let badgeUpdate = Promise.resolve();
 function supportsAppBadging() {
   return typeof navigator.setAppBadge === "function" &&
     typeof navigator.clearAppBadge === "function";
+}
+
+function needsBadgePermission() {
+  const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.platform) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return isAppleMobile && window.Notification && Notification.permission === "default";
+}
+
+async function requestBadgePermission() {
+  if (!needsBadgePermission()) return;
+  try {
+    await Notification.requestPermission();
+  } catch (error) {
+    console.error("[MCU Tracker] Could not request notification permission", error);
+  }
+}
+
+// iOS only allows the permission prompt from a user gesture, so retry on the
+// next tap when the badge is enabled but permission was never granted.
+function setupBadgePermissionRetry() {
+  const retry = async () => {
+    if (!state.badgeEnabled || !needsBadgePermission()) return;
+    await requestBadgePermission();
+    updateAppBadge(filteredItems());
+  };
+  document.addEventListener("click", retry);
 }
 
 function updateAppBadge(items) {
@@ -867,16 +893,7 @@ function setupSettingsMenu() {
     badgeOptions.hidden = !enabled;
     badgeEnabled.disabled = true;
     badgeMode.disabled = true;
-    const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.platform) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (enabled && !previousEnabled && isAppleMobile && window.Notification &&
-        Notification.permission === "default") {
-      try {
-        await Notification.requestPermission();
-      } catch (error) {
-        console.error("[MCU Tracker] Could not request notification permission", error);
-      }
-    }
+    if (enabled && !previousEnabled) await requestBadgePermission();
     try {
       await saveSettings();
       updateAppBadge(filteredItems());
@@ -1042,6 +1059,7 @@ setupFiltersToggle();
 setupContinueWatching();
 setupReleaseToday();
 setupSettingsMenu();
+setupBadgePermissionRetry();
 
 (async () => {
   const [progress, settings] = await Promise.all([
