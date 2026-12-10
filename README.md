@@ -53,7 +53,7 @@ The **App icon badge** checkbox is off by default and appears only when the brow
 
 **Released today banner & button** (on by default) shows a dismissible banner the first time the app is opened on a release day, and adds a "Released today" button to the progress card (hidden when nothing releases that day) that opens a list; picking a title scrolls to it.
 
-**Calendar reminders** opens a checklist of upcoming titles (respecting the Legacy setting). Create a calendar named "MCU Tracker" in the Calendar app first, then add the selected titles; the app generates an `.ics` offline with a 9:00 AM event and alert per title and remembers what was added. Events use stable IDs so re-importing updates them. A PWA cannot delete calendar events, so delete the "MCU Tracker" calendar to remove them all. The experimental cancellation file cancels previously added titles, but Apple Calendar may ignore it for plain imports.
+**Calendar reminders** opens instructions and a **Choose titles** button for a checklist of upcoming titles (respecting the Legacy setting). Create a calendar named "MCU Tracker" in the Calendar app first, then add the selected titles; the app generates an `.ics` offline with a 9:00 AM event and alert per title and remembers what was added. Events use stable IDs so re-importing updates them. A PWA cannot delete calendar events, so delete the "MCU Tracker" calendar to remove them all. The experimental cancellation file cancels previously added titles, but Apple Calendar may ignore it for plain imports.
 
 The settings menu also lets you reset all saved progress. The reset requires confirmation and leaves filter, sorting, Legacy, unreleased-title, and badge preferences unchanged.
 
@@ -81,7 +81,7 @@ Legacy television seasons often span multiple MCU film events, so their story-or
 
 ## PWA
 
-The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v35`.
+The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v41`.
 
 The service worker uses a network-first strategy for navigation so an available newer `index.html` can be picked up, while the versioned cache provides the complete app shell for offline use. Installing a new application version does not affect the `mcu-tracker` IndexedDB database or saved progress.
 

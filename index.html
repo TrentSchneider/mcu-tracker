@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#10100f" />
-    <meta name="application-version" content="v29" />
+    <meta name="application-version" content="v41" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
@@ -278,9 +278,7 @@
             <input id="showReleaseToday" type="checkbox" checked disabled />
           </div>
           <div class="settings-calendar">
-            <span>Calendar reminders</span>
-            <p>Pick upcoming titles to add to Calendar with a 9:00 AM alert. First create a calendar named "MCU Tracker" in the Calendar app, then choose it when importing. Deleting that calendar removes everything. Re-importing updates existing events.</p>
-            <button id="chooseCalendar" class="settings-action" type="button">Choose titles…</button>
+            <button id="openCalendar" class="settings-action" type="button">Calendar reminders</button>
           </div>
           <button id="resetBtn" class="settings-action" type="button">
             Reset progress
@@ -310,14 +308,20 @@
           <h2 id="calendarTitle">Calendar reminders</h2>
           <button id="calendarClose" type="button" aria-label="Close">×</button>
         </div>
-        <div class="calendar-tools">
-          <button id="calendarAll" class="settings-action" type="button">Select all</button>
-          <button id="calendarNone" class="settings-action" type="button">Select none</button>
+        <div id="calendarIntro">
+          <p>Pick upcoming titles to add to Calendar with a 9:00 AM alert. First create a calendar named "MCU Tracker" in the Calendar app, then choose it when importing. Deleting that calendar removes everything. Re-importing updates existing events.</p>
+          <button id="chooseCalendar" class="settings-action" type="button">Choose titles…</button>
         </div>
-        <ul id="calendarList" class="released-today-list calendar-list"></ul>
-        <div class="calendar-tools">
-          <button id="calendarAdd" class="settings-action" type="button">Add selected to Calendar</button>
-          <button id="calendarCancel" class="settings-action" type="button">Download cancellation file (experimental)</button>
+        <div id="calendarSelection" hidden>
+          <div class="calendar-tools">
+            <button id="calendarAll" class="settings-action" type="button">Select all</button>
+            <button id="calendarNone" class="settings-action" type="button">Select none</button>
+          </div>
+          <ul id="calendarList" class="released-today-list calendar-list"></ul>
+          <div class="calendar-tools">
+            <button id="calendarAdd" class="settings-action" type="button">Add selected to Calendar</button>
+            <button id="calendarCancel" class="settings-action" type="button">Download cancellation file (experimental)</button>
+          </div>
         </div>
       </div>
     </div>

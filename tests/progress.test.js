@@ -89,8 +89,13 @@ function createApp(items, options = {}) {
     'document.querySelectorAll(".filter").forEach(btn =>\n  btn.addEventListener'
   );
   assert.notEqual(bindings, -1);
+  const releaseSetupStart = source.indexOf("function setupReleaseToday()");
+  const releaseSetupEnd = source.indexOf("\nsetupFiltersToggle();", releaseSetupStart);
+  assert.notEqual(releaseSetupStart, -1);
+  assert.notEqual(releaseSetupEnd, -1);
   vm.runInContext(
     source.slice(0, bindings) +
+      "\n" + source.slice(releaseSetupStart, releaseSetupEnd) +
       "\nconst realRender = render; const realSaveSettings = saveSettings; render = () => {}; saveSettings = async () => {}; setupSettingsMenu();",
     context
   );
@@ -639,4 +644,33 @@ test("calendar export includes only selected upcoming titles, and cancel covers 
   assert.match(cancel, /METHOD:CANCEL/);
   assert.match(cancel, /UID:b@/);
   assert.doesNotMatch(cancel, /VALARM/);
+});
+
+test("calendar reminders open with instructions before the title checklist", () => {
+  const app = createApp([
+    { id: "future", title: "Future title", type: "movie", releaseDate: "2999-01-01", order: 1 }
+  ]);
+  app.run("setupReleaseToday()");
+  app.element("settingsToggle").click();
+  app.element("openCalendar").click();
+  assert.equal(app.element("settingsMenu").hidden, true);
+  assert.equal(app.element("calendarModal").hidden, false);
+  assert.equal(app.element("calendarIntro").hidden, false);
+  assert.equal(app.element("calendarSelection").hidden, true);
+  assert.equal(app.document.activeElement, app.element("calendarClose"));
+
+  app.element("chooseCalendar").click();
+  assert.equal(app.element("calendarIntro").hidden, true);
+  assert.equal(app.element("calendarSelection").hidden, false);
+  assert.match(app.element("calendarList").innerHTML, /Future title/);
+  assert.equal(app.document.activeElement, app.element("calendarAll"));
+
+  app.documentHandlers.keydown({ key: "Escape" });
+  assert.equal(app.element("calendarModal").hidden, true);
+  assert.equal(app.document.activeElement, app.element("settingsToggle"));
+  app.element("openCalendar").click();
+  assert.equal(app.element("calendarIntro").hidden, false);
+  assert.equal(app.element("calendarSelection").hidden, true);
+  app.element("calendarModal").click({ target: app.element("calendarModal") });
+  assert.equal(app.element("calendarModal").hidden, true);
 });

@@ -1,4 +1,4 @@
-const APP_VERSION = "v38";
+const APP_VERSION = "v41";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -768,11 +768,11 @@ function setupSettingsMenu() {
   const badgeEnabled = document.getElementById("badgeEnabled");
   const badgeOptions = document.getElementById("badgeOptions");
   const badgeMode = document.getElementById("badgeMode");
-  const chooseCalendar = document.getElementById("chooseCalendar");
+  const openCalendar = document.getElementById("openCalendar");
   const showReleaseToday = document.getElementById("showReleaseToday");
   const legacyInfo = document.getElementById("legacyInfo");
   const legacyInfoText = document.getElementById("legacyInfoText");
-  if (!toggle || !menu || !reset || !includeLegacy || !includeUnreleased || !badgeEnabled || !badgeOptions || !badgeMode || !chooseCalendar || !showReleaseToday || !legacyInfo || !legacyInfoText)
+  if (!toggle || !menu || !reset || !includeLegacy || !includeUnreleased || !badgeEnabled || !badgeOptions || !badgeMode || !openCalendar || !showReleaseToday || !legacyInfo || !legacyInfoText)
     return;
 
   let infoPinned = false;
@@ -900,10 +900,12 @@ function setupSettingsMenu() {
   badgeMode.addEventListener("change", () =>
     saveBadgeSetting(state.badgeEnabled, badgeMode.value)
   );
-  chooseCalendar.addEventListener("click", () => {
+  openCalendar.addEventListener("click", () => {
     setOpen(false);
-    renderCalendarList();
+    document.getElementById("calendarIntro").hidden = false;
+    document.getElementById("calendarSelection").hidden = true;
     document.getElementById("calendarModal").hidden = false;
+    document.getElementById("calendarClose").focus();
   });
   showReleaseToday.addEventListener("change", async () => {
     const previous = state.showReleaseToday;
@@ -1008,10 +1010,19 @@ function setupReleaseToday() {
   });
   bannerClose.addEventListener("click", hideReleaseBanner);
   const calModal = document.getElementById("calendarModal");
-  const calClose = () => (calModal.hidden = true);
+  const calClose = () => {
+    calModal.hidden = true;
+    document.getElementById("settingsToggle").focus();
+  };
   document.getElementById("calendarClose").addEventListener("click", calClose);
   calModal.addEventListener("click", event => {
     if (event.target === calModal) calClose();
+  });
+  document.getElementById("chooseCalendar").addEventListener("click", () => {
+    renderCalendarList();
+    document.getElementById("calendarIntro").hidden = true;
+    document.getElementById("calendarSelection").hidden = false;
+    document.getElementById("calendarAll").focus();
   });
   document.getElementById("calendarAdd").addEventListener("click", () => exportCalendar(false));
   document.getElementById("calendarCancel").addEventListener("click", () => exportCalendar(true));
@@ -1023,6 +1034,7 @@ function setupReleaseToday() {
   );
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !modal.hidden) closeReleaseModal();
+    if (event.key === "Escape" && !calModal.hidden) calClose();
   });
 }
 
