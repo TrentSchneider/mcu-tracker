@@ -313,7 +313,7 @@ test("saved All filter includes new types while saved partial filters stay parti
   );
 });
 
-test("filter controls and search update progress for released matching titles", async () => {
+test("status filters change the list without changing progress totals", async () => {
   const app = createApp([
     { id: "movie", title: "Movie", type: "movie", releaseDate: "2000-01-01", order: 1 },
     { id: "show", title: "Show", type: "show", releaseDate: "2000-01-01", order: 2 },
@@ -341,7 +341,9 @@ test("filter controls and search update progress for released matching titles", 
   assert.equal(app.element("progressText").textContent, "1 / 3");
   assert.equal(app.element("progressBar").style.width, `${(1 / 3) * 100}%`);
   button(".status-filter", "watched").click();
-  assert.equal(app.element("progressText").textContent, "0 / 2");
+  assert.equal(app.element("visibleCount").textContent, "2");
+  assert.equal(app.element("progressText").textContent, "1 / 3");
+  assert.equal(app.element("percentText").textContent, "33%");
   assert.equal(app.element("remainingText").textContent, "2 remaining");
   button(".filter", "all").click();
   button(".status-filter", "all").click();
@@ -349,10 +351,26 @@ test("filter controls and search update progress for released matching titles", 
 
   button(".status-filter", "unwatched").click();
   button(".status-filter", "in-progress").click();
-  assert.equal(app.element("progressText").textContent, "2 / 2");
+  assert.equal(app.element("visibleCount").textContent, "2");
+  assert.equal(app.element("progressText").textContent, "2 / 4");
   app.run("setProgress = async () => {}");
   await app.run('handleItemStatus(MCU_ITEMS.find(item => item.id === "movie"))');
+  assert.equal(app.element("visibleCount").textContent, "1");
+  assert.equal(app.element("progressText").textContent, "1 / 4");
+  button(".status-filter", "watched").click();
+  assert.equal(app.element("visibleCount").textContent, "0");
+  assert.equal(app.element("progressText").textContent, "1 / 4");
+  button(".status-filter", "unwatched").click();
+  assert.equal(app.element("visibleCount").textContent, "3");
+  assert.equal(app.element("progressText").textContent, "1 / 4");
+  button(".status-filter", "unwatched").click();
+  button(".status-filter", "in-progress").click();
+  assert.equal(app.element("visibleCount").textContent, "1");
+  assert.equal(app.element("progressText").textContent, "1 / 4");
+  app.element("search").input({ target: { value: "special" } });
+  assert.equal(app.element("visibleCount").textContent, "0");
   assert.equal(app.element("progressText").textContent, "1 / 1");
+  app.element("search").input({ target: { value: "" } });
   button(".status-filter", "all").click();
 
   app.element("search").input({ target: { value: "special" } });
@@ -405,7 +423,7 @@ test("release day controls totals, saved progress, filters, and title and episod
 
   now = new Date(2030, 4, 10, 0, 0);
   app.run("updateStats(); realRender()");
-  assert.equal(app.element("progressText").textContent, "0 / 1");
+  assert.equal(app.element("progressText").textContent, "1 / 2");
   assert.equal(app.element("remainingText").textContent, "1 remaining");
   assert.equal(app.element("continueCount").textContent, "1");
   assert.equal(app.element("visibleCount").textContent, "1");

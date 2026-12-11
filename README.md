@@ -40,8 +40,8 @@ Titles become released on their release date in the viewer's local time zone.
 Upcoming titles are excluded from progress totals and Continue Watching, and
 their title and episode progress controls are disabled. Existing saved progress
 for an upcoming title is preserved and becomes visible again when it is released.
-Progress totals reflect the current type, status, and search filters. Continue
-Watching is independent of those filters.
+Progress totals reflect the current type and search filters, but not status
+filters. Continue Watching is independent of those filters.
 
 ## Settings and storage
 
@@ -83,7 +83,7 @@ Legacy television seasons often span multiple MCU film events, so their story-or
 
 ## PWA
 
-The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v44`.
+The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v45`.
 
 The service worker uses a network-first strategy for navigation so an available newer `index.html` can be picked up, while the versioned cache provides the complete app shell for offline use. Installing a new application version does not affect the `mcu-tracker` IndexedDB database or saved progress.
 

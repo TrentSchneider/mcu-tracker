@@ -1,4 +1,4 @@
-const APP_VERSION = "v44";
+const APP_VERSION = "v45";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -394,12 +394,12 @@ function includedItems() {
   );
 }
 
-function filteredItems() {
+function filteredItems({ ignoreStatus = false } = {}) {
   const filtered = includedItems().filter(item => {
     if (!state.includeUnreleased && !isReleased(item)) return false;
     const typeOK = state.type.includes(item.type);
     const itemState = statusForDisplay(item);
-    const statusOK = state.status.includes(itemState);
+    const statusOK = ignoreStatus || state.status.includes(itemState);
     const q = state.search.trim().toLowerCase();
     const searchOK =
       !q ||
@@ -629,7 +629,7 @@ function render() {
   const list = document.getElementById("list");
   const empty = document.getElementById("empty");
   const visible = filteredItems();
-  updateProgress(visible);
+  updateProgress(filteredItems({ ignoreStatus: true }));
   updateAppBadge(visible);
   list.innerHTML = "";
   visible.forEach(item => {
@@ -726,7 +726,7 @@ function updateProgress(items) {
 }
 
 function updateStats() {
-  updateProgress(filteredItems());
+  updateProgress(filteredItems({ ignoreStatus: true }));
   renderContinueWatching();
   renderReleaseToday();
 }
