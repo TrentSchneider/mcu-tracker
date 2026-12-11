@@ -1110,5 +1110,126 @@ window.MCU_ITEMS = [
     storyOrder: 67,
     phaseOrder: 5051,
     episodeCount: 5
+  },
+  {
+    id: "oneshot-01",
+    title: "Marvel One-Shot: The Consultant",
+    year: 2011,
+    phase: 1,
+    type: "oneshot",
+    order: 52,
+    releaseDate: "2011-09-13",
+    storyOrder: 8.5,
+    phaseOrder: 1052
+  },
+  {
+    id: "oneshot-02",
+    title: "Marvel One-Shot: A Funny Thing Happened on the Way to Thor’s Hammer",
+    year: 2011,
+    phase: 1,
+    type: "oneshot",
+    order: 53,
+    releaseDate: "2011-10-25",
+    storyOrder: 7.5,
+    phaseOrder: 1053
+  },
+  {
+    id: "oneshot-03",
+    title: "Marvel One-Shot: Item 47",
+    year: 2012,
+    phase: 1,
+    type: "oneshot",
+    order: 54,
+    releaseDate: "2012-09-25",
+    storyOrder: 10,
+    phaseOrder: 1054
+  },
+  {
+    id: "oneshot-04",
+    title: "Marvel One-Shot: Agent Carter",
+    year: 2013,
+    phase: 2,
+    type: "oneshot",
+    order: 55,
+    releaseDate: "2013-09-24",
+    storyOrder: 3.5,
+    phaseOrder: 2055
+  },
+  {
+    id: "oneshot-05",
+    title: "Marvel One-Shot: All Hail the King",
+    year: 2014,
+    phase: 2,
+    type: "oneshot",
+    order: 56,
+    releaseDate: "2014-02-25",
+    storyOrder: 90.5,
+    phaseOrder: 2056
+  },
+  {
+    id: "oneshot-06",
+    title: "Marvel One-Shot: Team Thor: Part 1",
+    year: 2016,
+    phase: 3,
+    type: "oneshot",
+    order: 57,
+    releaseDate: "2016-08-28",
+    storyOrder: 32.5,
+    phaseOrder: 3057
+  },
+  {
+    id: "oneshot-07",
+    title: "Marvel One-Shot: Team Thor: Part 2",
+    year: 2017,
+    phase: 3,
+    type: "oneshot",
+    order: 58,
+    releaseDate: "2017-02-14",
+    storyOrder: 32.6,
+    phaseOrder: 3058
+  },
+  {
+    id: "oneshot-08",
+    title: "Marvel One-Shot: Team Darryl",
+    year: 2018,
+    phase: 3,
+    type: "oneshot",
+    order: 59,
+    releaseDate: "2018-02-20",
+    storyOrder: 33.5,
+    phaseOrder: 3059
+  },
+  {
+    id: "special-01",
+    title: "Werewolf by Night",
+    year: 2022,
+    phase: 4,
+    type: "special",
+    order: 60,
+    releaseDate: "2022-10-07",
+    storyOrder: 64.5,
+    phaseOrder: 4060
+  },
+  {
+    id: "special-02",
+    title: "The Guardians of the Galaxy Holiday Special",
+    year: 2022,
+    phase: 4,
+    type: "special",
+    order: 61,
+    releaseDate: "2022-11-25",
+    storyOrder: 67.5,
+    phaseOrder: 4061
+  },
+  {
+    id: "special-03",
+    title: "The Punisher: One Last Kill",
+    year: 2026,
+    phase: 6,
+    type: "special",
+    order: 62,
+    releaseDate: "2026-05-12",
+    storyOrder: 82.5,
+    phaseOrder: 6062
   }
 ];

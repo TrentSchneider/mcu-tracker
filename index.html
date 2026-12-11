@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#10100f" />
-    <meta name="application-version" content="v41" />
+    <meta name="application-version" content="v43" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
@@ -332,8 +332,9 @@
           <p class="kicker">YOUR MARVEL WATCHLIST</p>
           <h2>Track the saga.<br /><span>One title at a time.</span></h2>
           <p class="intro">
-            A lightweight, local-first checklist for MCU movies and series. Your
-            progress stays in this browser using IndexedDB—no account required.
+            A lightweight, local-first checklist for MCU movies, series,
+            One-Shots, and Special Presentations. Your progress stays in this
+            browser using IndexedDB—no account required.
           </p>
         </div>
       </section>
@@ -411,6 +412,8 @@
               <button class="filter active" data-type="all">All</button>
               <button class="filter" data-type="movie">Movies</button>
               <button class="filter" data-type="show">Shows</button>
+              <button class="filter" data-type="oneshot">One-Shots</button>
+              <button class="filter" data-type="special">Specials</button>
             </div>
             <div
               class="segmented status-group"
@@ -459,6 +462,8 @@
           <div class="legend">
             <span class="dot movie-dot"></span> Movie
             <span class="dot show-dot"></span> Show
+            <span class="dot oneshot-dot"></span> One-Shot
+            <span class="dot special-dot"></span> Special
           </div>
         </section>
       </section>

@@ -226,6 +226,73 @@ test("Legacy setting excludes only older shows outside Marvel's published timeli
   assert.equal(app.element("progressText").textContent, `2 / ${released.length}`);
 });
 
+test("One-Shots and Specials have independent filters and completion markers", async () => {
+  const root = path.join(__dirname, "..");
+  const data = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, "data.js"), "utf8"), data);
+  const items = data.window.MCU_ITEMS;
+  const oneShots = items.filter(item => item.type === "oneshot");
+  const specials = items.filter(item => item.type === "special");
+  const releasedCount = items.filter(item => item.releaseDate <= "2026-12-11").length;
+  assert.equal(oneShots.length, 8);
+  assert.equal(specials.length, 3);
+  assert.ok(!items.some(item => item.title.includes("Your Friendly Neighborhood Spider-Man")));
+
+  const now = new Date(2026, 11, 11, 12);
+  class Clock extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [now.getTime()]));
+    }
+  }
+  const app = createApp(items, { Date: Clock });
+  assert.deepEqual(
+    Array.from(app.run("state.type")),
+    ["movie", "show", "oneshot", "special"]
+  );
+  app.run(`
+    render = realRender;
+    state.progress.set("oneshot-01", "in-progress");
+    state.progress.set("special-01", "watched");
+    state.type = ["oneshot"];
+    updateStats();
+    render();
+  `);
+  assert.equal(app.element("progressText").textContent, `1 / ${releasedCount}`);
+  assert.equal(app.element("continueCount").textContent, "1");
+  assert.equal(app.run("filteredItems().length"), 8);
+  assert.match(app.element("list").children[0].innerHTML, /badge oneshot">One-Shot/);
+  assert.match(app.element("list").children[0].innerHTML, /status-button in-progress/);
+
+  app.run(`
+    persisted = null;
+    setProgress = async (id, status) => { persisted = [id, status]; };
+    saveSettings = async () => {};
+  `);
+  await app.run('handleItemStatus(MCU_ITEMS.find(item => item.id === "oneshot-01"))');
+  assert.deepEqual(Array.from(app.run("persisted")), ["oneshot-01", "watched"]);
+  assert.equal(app.element("progressText").textContent, `2 / ${releasedCount}`);
+
+  app.run('state.type = ["special"]; render()');
+  assert.equal(app.run("filteredItems().length"), 3);
+  assert.match(app.element("list").children.at(-1).innerHTML, /badge special">Special/);
+});
+
+test("saved All filter includes new types while saved partial filters stay partial", () => {
+  const app = createApp([]);
+  assert.deepEqual(
+    Array.from(app.run('restoreTypeFilters({ type: ["movie", "show"] })')),
+    ["movie", "show", "oneshot", "special"]
+  );
+  assert.deepEqual(
+    Array.from(app.run('restoreTypeFilters({ type: ["movie", "show"], typeFilterVersion: 2 })')),
+    ["movie", "show"]
+  );
+  assert.deepEqual(
+    Array.from(app.run('restoreTypeFilters({ type: "show" })')),
+    ["show"]
+  );
+});
+
 test("release day controls totals, saved progress, filters, and title and episode controls", async () => {
   let now = new Date(2030, 4, 9, 23, 59);
   class Clock extends Date {
@@ -258,7 +325,7 @@ test("release day controls totals, saved progress, filters, and title and episod
   assert.match(rows[1].innerHTML, /class="episode-status"[^>]* disabled>/);
   assert.doesNotMatch(rows[1].innerHTML, /episodes tracked|Episode 2 next/);
   assert.equal(app.run('statusForDisplay(MCU_ITEMS[1])'), "unwatched");
-  await app.run('handleSeasonStatus(MCU_ITEMS[1])');
+  await app.run('handleItemStatus(MCU_ITEMS[1])');
   await app.run('handleEpisodeStatus(MCU_ITEMS[1], "future:ep:1")');
   assert.equal(app.run('state.progress.get("future")'), "in-progress");
   assert.equal(app.run('state.progress.get("future:ep:1")'), "watched");
@@ -499,6 +566,7 @@ test("badge preference is persisted and restored, defaulting to off", async () =
   await app.run("realSaveSettings()");
   assert.equal(app.run("stored.badgeMode"), "remaining");
   assert.equal(app.run("stored.badgeEnabled"), false);
+  assert.equal(app.run("stored.typeFilterVersion"), 2);
 
   const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   const startup = source.slice(source.lastIndexOf("(async () => {"));

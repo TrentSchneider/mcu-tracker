@@ -1,14 +1,23 @@
-const APP_VERSION = "v42";
+const APP_VERSION = "v43";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
 const SETTINGS_STORE = "settings";
 const SETTINGS_KEY = "ui";
+const CONTENT_TYPES = ["movie", "show", "oneshot", "special"];
+const LEGACY_CONTENT_TYPES = ["movie", "show"];
+const TYPE_FILTER_VERSION = 2;
+const TYPE_LABELS = {
+  movie: "Movie",
+  show: "Show",
+  oneshot: "One-Shot",
+  special: "Special"
+};
 
 console.info(`[MCU Tracker] ${APP_VERSION}`);
 
 const state = {
-  type: ["movie", "show"],
+  type: [...CONTENT_TYPES],
   status: ["unwatched", "in-progress", "watched"],
   search: "",
   sort: "release",
@@ -105,6 +114,7 @@ async function saveSettings() {
     tx.objectStore(SETTINGS_STORE).put(
       {
         type: state.type,
+        typeFilterVersion: TYPE_FILTER_VERSION,
         status: state.status,
         sort: state.sort,
         filtersOpen: state.filtersOpen,
@@ -145,6 +155,26 @@ function itemStatus(id) {
   return state.progress.get(id) || "unwatched";
 }
 
+function typeLabel(type) {
+  return TYPE_LABELS[type] || type;
+}
+
+function restoreTypeFilters(settings) {
+  const savedType = settings.type;
+  if (!Array.isArray(savedType))
+    return savedType === "movie" || savedType === "show"
+      ? [savedType]
+      : [...CONTENT_TYPES];
+
+  const legacyAllTypes =
+    Number(settings.typeFilterVersion || 1) < TYPE_FILTER_VERSION &&
+    savedType.length === LEGACY_CONTENT_TYPES.length &&
+    LEGACY_CONTENT_TYPES.every(type => savedType.includes(type));
+  return legacyAllTypes
+    ? [...CONTENT_TYPES]
+    : CONTENT_TYPES.filter(type => savedType.includes(type));
+}
+
 function localDateString(date = new Date()) {
   return [
     date.getFullYear(),
@@ -179,7 +209,7 @@ function renderReleaseToday() {
     list.innerHTML = items
       .map(
         item =>
-          `<li><button class="released-today-item" type="button" data-item-id="${item.id}"><strong>${escapeHTML(item.title)}</strong><small>${item.type === "movie" ? "Movie" : "Show"} · ${escapeHTML(item.phaseLabel || `Phase ${item.phase}`)}</small></button></li>`
+          `<li><button class="released-today-item" type="button" data-item-id="${item.id}"><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(typeLabel(item.type))} · ${escapeHTML(item.phaseLabel || `Phase ${item.phase}`)}</small></button></li>`
       )
       .join("");
     list
@@ -373,7 +403,7 @@ function filteredItems() {
     const q = state.search.trim().toLowerCase();
     const searchOK =
       !q ||
-      `${item.title} ${item.year} ${item.phaseLabel || `phase ${item.phase}`} ${item.type}`
+      `${item.title} ${item.year} ${item.phaseLabel || `phase ${item.phase}`} ${typeLabel(item.type)}`
         .toLowerCase()
         .includes(q);
     return typeOK && statusOK && searchOK;
@@ -444,11 +474,6 @@ function updateAppBadge(items) {
     .catch(error => console.error("[MCU Tracker] Could not update app badge", error));
 }
 
-function allSelected(group) {
-  return group.length === 2
-    ? state.type.length === 2
-    : state.status.length === 3;
-}
 function updateFilterUI() {
   document
     .querySelectorAll(".filter")
@@ -462,7 +487,8 @@ function updateFilterUI() {
     );
   const typeAll = document.querySelector('.filter[data-type="all"]');
   const statusAll = document.querySelector('.status-filter[data-status="all"]');
-  if (typeAll) typeAll.classList.toggle("active", state.type.length === 2);
+  if (typeAll)
+    typeAll.classList.toggle("active", state.type.length === CONTENT_TYPES.length);
   if (statusAll)
     statusAll.classList.toggle("active", state.status.length === 3);
   const typeEmpty = state.type.length === 0;
@@ -474,7 +500,8 @@ function updateFilterUI() {
     .querySelector(".segmented.status-group")
     ?.classList.toggle("filter-empty", statusEmpty);
   const toggle = document.getElementById("filtersToggle");
-  const active = state.type.length !== 2 || state.status.length !== 3;
+  const active =
+    state.type.length !== CONTENT_TYPES.length || state.status.length !== 3;
   const invalid = typeEmpty || statusEmpty;
   if (toggle) {
     toggle.classList.toggle("filters-active", active && !invalid);
@@ -550,7 +577,7 @@ function cycleStatus(current) {
       : "unwatched";
 }
 
-async function handleSeasonStatus(item, row) {
+async function handleItemStatus(item) {
   if (!isReleased(item)) return;
   const current = statusForDisplay(item);
   const next = cycleStatus(current);
@@ -631,7 +658,7 @@ function render() {
       <div class="item-main">
         <div class="title-line">
           <div class="title">${escapeHTML(item.title)}</div>
-          <span class="badge ${item.type}">${item.type === "movie" ? "Movie" : "Show"}</span>
+          <span class="badge ${item.type}">${escapeHTML(typeLabel(item.type))}</span>
         </div>
         <div class="meta">
           <span>${item.year}</span>
@@ -652,7 +679,7 @@ function render() {
 
     row
       .querySelector(".status-button")
-      .addEventListener("click", () => handleSeasonStatus(item, row));
+      .addEventListener("click", () => handleItemStatus(item));
     if (hasEpisodes) {
       row.querySelector(".episodes-toggle").addEventListener("click", () => {
         if (state.expandedSeasons.has(item.id))
@@ -718,7 +745,7 @@ function renderContinueWatching() {
               ? `Episode ${nextEpisodeNumber(item)} of ${summary.count} next`
               : item.type === "show"
                 ? "Season in progress"
-                : "Movie in progress";
+                : `${typeLabel(item.type)} in progress`;
           return `<button class="continue-item" type="button" data-item-id="${item.id}"><span class="continue-status">◐</span><span><strong>${escapeHTML(item.title)}</strong><small>${detail}</small></span></button>`;
         })
         .join("")
@@ -744,7 +771,7 @@ function scheduleReleaseRefresh() {
 function jumpToItem(id) {
   const item = MCU_ITEMS.find(x => x.id === id);
   if (!item) return;
-  state.type = ["movie", "show"];
+  state.type = [...CONTENT_TYPES];
   state.status = ["unwatched", "in-progress", "watched"];
   state.search = "";
   const s = document.getElementById("search"),
@@ -976,7 +1003,8 @@ document.querySelectorAll(".filter").forEach(btn =>
   btn.addEventListener("click", () => {
     const value = btn.dataset.type;
     if (value === "all") {
-      if (state.type.length !== 2) state.type = ["movie", "show"];
+      if (state.type.length !== CONTENT_TYPES.length)
+        state.type = [...CONTENT_TYPES];
       else return;
     } else
       state.type = state.type.includes(value)
@@ -1067,15 +1095,8 @@ setupBadgePermissionRetry();
     getSettings()
   ]);
   state.progress = progress;
-  const savedType = settings.type;
   const savedStatus = settings.status;
-  state.type = Array.isArray(savedType)
-    ? savedType
-    : savedType === "movie"
-      ? ["movie"]
-      : savedType === "show"
-        ? ["show"]
-        : ["movie", "show"];
+  state.type = restoreTypeFilters(settings);
   state.status = Array.isArray(savedStatus)
     ? savedStatus
     : savedStatus === "watched" || savedStatus === "checked"

@@ -1,6 +1,6 @@
 # MCU Tracker
 
-A standalone MCU movie/show checklist using IndexedDB for persistent progress.
+A standalone MCU release checklist using IndexedDB for persistent progress.
 
 ## Files
 
@@ -27,7 +27,7 @@ Edit `data.js`. Each entry has:
 - `title`
 - `year`
 - `phase`
-- `type`: `movie` or `show`
+- `type`: `movie`, `show`, `oneshot`, or `special`
 - `order`: stable catalog order
 - `releaseDate`: ISO date (`YYYY-MM-DD`) used by Release Date sorting and to determine release status
 - `storyOrder`: numeric in-universe ordering used by Chronological / Story sorting
@@ -61,7 +61,7 @@ Progress is stored in the browser's IndexedDB database named `mcu-tracker`, in t
 
 ## Scope
 
-This version treats the MCU checklist at the feature-film + season/series level. One-Shots and Special Presentations are intentionally omitted because the requested UI has Movie/Show filters; the two seasons of I Am Groot shorts are included as shows. The catalog can be extended later if desired.
+The checklist includes released MCU feature films, shows at the season/series level, all eight Marvel One-Shots, and the Special Presentations. One-Shots and specials have their own type filters and each uses a standalone completion marker. The two seasons of I Am Groot shorts are tracked as shows. Alternate-universe series such as Your Friendly Neighborhood Spider-Man are outside this catalog's scope.
 
 The catalog was assembled against Marvel's MCU movie/TV listings and timeline. Release dates and MCU continuity can change; `data.js` is deliberately separated so the list can be maintained without touching the UI.
 
@@ -81,7 +81,7 @@ Legacy television seasons often span multiple MCU film events, so their story-or
 
 ## PWA
 
-The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v41`.
+The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v43`.
 
 The service worker uses a network-first strategy for navigation so an available newer `index.html` can be picked up, while the versioned cache provides the complete app shell for offline use. Installing a new application version does not affect the `mcu-tracker` IndexedDB database or saved progress.
 
