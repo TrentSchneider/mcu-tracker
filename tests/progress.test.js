@@ -7,6 +7,17 @@ const vm = require("node:vm");
 function createApp(items, options = {}) {
   const elements = new Map();
   const documentHandlers = {};
+  const filterButtons = {};
+  for (const [group, values] of Object.entries({
+    ".filter": ["all", "movie", "show", "oneshot", "special"],
+    ".status-filter": ["all", "unwatched", "in-progress", "watched"]
+  })) {
+    filterButtons[group] = values.map(value => ({
+      dataset: group === ".filter" ? { type: value } : { status: value },
+      classList: { toggle() {} },
+      addEventListener(type, handler) { this[type] = handler; }
+    }));
+  }
   const infoWrapper = {
     handlers: {},
     addEventListener(type, handler) {
@@ -28,6 +39,7 @@ function createApp(items, options = {}) {
           disabled: false,
           hidden: true,
           attributes: {},
+          classList: { toggle() {}, add() {}, remove() {} },
           parentElement: id === "legacyInfo" ? infoWrapper : null,
           setAttribute(name, value) {
             this.attributes[name] = value;
@@ -54,6 +66,12 @@ function createApp(items, options = {}) {
     },
     addEventListener(type, handler) {
       documentHandlers[type] = handler;
+    },
+    querySelectorAll(selector) {
+      return filterButtons[selector] || [];
+    },
+    querySelector() {
+      return null;
     },
     createElement() {
       return {
@@ -99,11 +117,14 @@ function createApp(items, options = {}) {
       "\nconst realRender = render; const realSaveSettings = saveSettings; render = () => {}; saveSettings = async () => {}; setupSettingsMenu();",
     context
   );
+  if (options.bindFilters)
+    vm.runInContext(source.slice(bindings, releaseSetupStart), context);
   return {
     element: id => document.getElementById(id),
     infoWrapper,
     document,
     documentHandlers,
+    filterButtons,
     run: code => vm.runInContext(code, context)
   };
 }
@@ -233,7 +254,6 @@ test("One-Shots and Specials have independent filters and completion markers", a
   const items = data.window.MCU_ITEMS;
   const oneShots = items.filter(item => item.type === "oneshot");
   const specials = items.filter(item => item.type === "special");
-  const releasedCount = items.filter(item => item.releaseDate <= "2026-12-11").length;
   assert.equal(oneShots.length, 8);
   assert.equal(specials.length, 3);
   assert.ok(!items.some(item => item.title.includes("Your Friendly Neighborhood Spider-Man")));
@@ -257,7 +277,7 @@ test("One-Shots and Specials have independent filters and completion markers", a
     updateStats();
     render();
   `);
-  assert.equal(app.element("progressText").textContent, `1 / ${releasedCount}`);
+  assert.equal(app.element("progressText").textContent, "0 / 8");
   assert.equal(app.element("continueCount").textContent, "1");
   assert.equal(app.run("filteredItems().length"), 8);
   assert.match(app.element("list").children[0].innerHTML, /badge oneshot">One-Shot/);
@@ -270,7 +290,7 @@ test("One-Shots and Specials have independent filters and completion markers", a
   `);
   await app.run('handleItemStatus(MCU_ITEMS.find(item => item.id === "oneshot-01"))');
   assert.deepEqual(Array.from(app.run("persisted")), ["oneshot-01", "watched"]);
-  assert.equal(app.element("progressText").textContent, `2 / ${releasedCount}`);
+  assert.equal(app.element("progressText").textContent, "1 / 8");
 
   app.run('state.type = ["special"]; render()');
   assert.equal(app.run("filteredItems().length"), 3);
@@ -291,6 +311,57 @@ test("saved All filter includes new types while saved partial filters stay parti
     Array.from(app.run('restoreTypeFilters({ type: "show" })')),
     ["show"]
   );
+});
+
+test("filter controls and search update progress for released matching titles", async () => {
+  const app = createApp([
+    { id: "movie", title: "Movie", type: "movie", releaseDate: "2000-01-01", order: 1 },
+    { id: "show", title: "Show", type: "show", releaseDate: "2000-01-01", order: 2 },
+    { id: "oneshot", title: "One-Shot", type: "oneshot", releaseDate: "2000-01-01", order: 3 },
+    { id: "special", title: "Special", type: "special", releaseDate: "2000-01-01", order: 4 },
+    { id: "future", title: "Future", type: "special", releaseDate: "9999-01-01", order: 5 }
+  ], { bindFilters: true });
+  const button = (group, value) => app.filterButtons[group].find(
+    entry => (entry.dataset.type || entry.dataset.status) === value
+  );
+  app.run(`
+    render = realRender;
+    state.progress.set("movie", "watched");
+    state.progress.set("show", "in-progress");
+    state.progress.set("special", "watched");
+    updateStats();
+    render();
+  `);
+  assert.equal(app.element("progressText").textContent, "2 / 4");
+  assert.equal(app.element("percentText").textContent, "50%");
+  assert.equal(app.element("remainingText").textContent, "2 remaining");
+  assert.equal(app.element("continueCount").textContent, "1");
+
+  button(".filter", "special").click();
+  assert.equal(app.element("progressText").textContent, "1 / 3");
+  assert.equal(app.element("progressBar").style.width, `${(1 / 3) * 100}%`);
+  button(".status-filter", "watched").click();
+  assert.equal(app.element("progressText").textContent, "0 / 2");
+  assert.equal(app.element("remainingText").textContent, "2 remaining");
+  button(".filter", "all").click();
+  button(".status-filter", "all").click();
+  assert.equal(app.element("progressText").textContent, "2 / 4");
+
+  button(".status-filter", "unwatched").click();
+  button(".status-filter", "in-progress").click();
+  assert.equal(app.element("progressText").textContent, "2 / 2");
+  app.run("setProgress = async () => {}");
+  await app.run('handleItemStatus(MCU_ITEMS.find(item => item.id === "movie"))');
+  assert.equal(app.element("progressText").textContent, "1 / 1");
+  button(".status-filter", "all").click();
+
+  app.element("search").input({ target: { value: "special" } });
+  assert.equal(app.element("progressText").textContent, "1 / 1");
+  assert.equal(app.element("percentText").textContent, "100%");
+  app.element("searchDesktop").input({ target: { value: "future" } });
+  assert.equal(app.element("progressText").textContent, "0 / 0");
+  assert.equal(app.element("progressBar").style.width, "0%");
+  assert.equal(app.element("continueCount").textContent, "1");
 });
 
 test("release day controls totals, saved progress, filters, and title and episode controls", async () => {
@@ -334,7 +405,7 @@ test("release day controls totals, saved progress, filters, and title and episod
 
   now = new Date(2030, 4, 10, 0, 0);
   app.run("updateStats(); realRender()");
-  assert.equal(app.element("progressText").textContent, "1 / 2");
+  assert.equal(app.element("progressText").textContent, "0 / 1");
   assert.equal(app.element("remainingText").textContent, "1 remaining");
   assert.equal(app.element("continueCount").textContent, "1");
   assert.equal(app.element("visibleCount").textContent, "1");
@@ -377,7 +448,7 @@ test("unreleased visibility changes only the filtered list and its count", async
   await app.element("includeUnreleased").change();
   assert.deepEqual(Array.from(app.run("filteredItems()"), item => item.id), ["future"]);
   assert.equal(app.element("visibleCount").textContent, "1");
-  assert.equal(app.element("progressText").textContent, "0 / 1");
+  assert.equal(app.element("progressText").textContent, "0 / 0");
   assert.equal(app.element("continueCount").textContent, "1");
 });
 

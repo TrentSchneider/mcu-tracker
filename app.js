@@ -1,4 +1,4 @@
-const APP_VERSION = "v43";
+const APP_VERSION = "v44";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -629,6 +629,7 @@ function render() {
   const list = document.getElementById("list");
   const empty = document.getElementById("empty");
   const visible = filteredItems();
+  updateProgress(visible);
   updateAppBadge(visible);
   list.innerHTML = "";
   visible.forEach(item => {
@@ -702,13 +703,13 @@ function render() {
   if (visibleCount) visibleCount.textContent = String(visible.length);
 }
 
-function updateStats() {
-  const items = includedItems().filter(item => isReleased(item));
-  const total = items.length;
-  const done = items.filter(
+function updateProgress(items) {
+  const released = items.filter(item => isReleased(item));
+  const total = released.length;
+  const done = released.filter(
     item => statusForDisplay(item) === "watched"
   ).length;
-  const inProgress = items.filter(
+  const inProgress = released.filter(
     item => statusForDisplay(item) === "in-progress"
   ).length;
   const pct = total ? (done / total) * 100 : 0;
@@ -722,6 +723,10 @@ function updateStats() {
     inProgressEl.textContent = inProgress
       ? `${inProgress} in progress`
       : "None in progress";
+}
+
+function updateStats() {
+  updateProgress(filteredItems());
   renderContinueWatching();
   renderReleaseToday();
 }

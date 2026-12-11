@@ -40,10 +40,12 @@ Titles become released on their release date in the viewer's local time zone.
 Upcoming titles are excluded from progress totals and Continue Watching, and
 their title and episode progress controls are disabled. Existing saved progress
 for an upcoming title is preserved and becomes visible again when it is released.
+Progress totals reflect the current type, status, and search filters. Continue
+Watching is independent of those filters.
 
 ## Settings and storage
 
-Open the header's settings menu to include or exclude Legacy titles from the list, overall progress, and Continue Watching. Legacy titles are included by default; hiding them preserves their saved progress. The setting is stored locally and does not change the behavior of the type, status, or search filters.
+Open the header's settings menu to include or exclude Legacy titles from the list, progress totals, and Continue Watching. Legacy titles are included by default; hiding them preserves their saved progress. The setting is stored locally and does not change the behavior of the type, status, or search filters.
 
 The **Show unreleased titles** setting is enabled by default. When enabled, upcoming titles appear in the list and titles-shown count, but not progress totals or Continue Watching. When disabled, they are hidden until their local release date. This preference is stored locally.
 
@@ -81,7 +83,7 @@ Legacy television seasons often span multiple MCU film events, so their story-or
 
 ## PWA
 
-The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v43`.
+The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v44`.
 
 The service worker uses a network-first strategy for navigation so an available newer `index.html` can be picked up, while the versioned cache provides the complete app shell for offline use. Installing a new application version does not affect the `mcu-tracker` IndexedDB database or saved progress.
 
