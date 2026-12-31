@@ -1,4 +1,4 @@
-const APP_VERSION = "v45";
+const APP_VERSION = "v46";
 const DB_NAME = "mcu-tracker";
 const DB_VERSION = 3;
 const STORE = "progress";
@@ -157,6 +157,25 @@ function itemStatus(id) {
 
 function typeLabel(type) {
   return TYPE_LABELS[type] || type;
+}
+
+function imdbUrl(item) {
+  if (item.imdbId && /^tt\d{7,}$/.test(item.imdbId)) {
+    const titleUrl = `https://www.imdb.com/title/${item.imdbId}/`;
+    if (item.type === "show" && item.imdbSeason !== undefined) {
+      if (Number.isInteger(item.imdbSeason) && item.imdbSeason > 0) {
+        return `${titleUrl}episodes/?season=${item.imdbSeason}`;
+      }
+      console.warn(`[MCU Tracker] Invalid IMDb season for ${item.id}`);
+    }
+    return titleUrl;
+  }
+  if (item.imdbId) console.warn(`[MCU Tracker] Invalid IMDb ID for ${item.id}`);
+  const title = item.type === "show"
+    ? item.title.replace(/\s+—\s+Season \d+$/i, "")
+    : item.title;
+  const query = item.type === "show" ? `${title} Marvel` : `${title} ${item.year}`;
+  return `https://www.imdb.com/find/?q=${encodeURIComponent(query)}`;
 }
 
 function restoreTypeFilters(settings) {
@@ -654,6 +673,11 @@ function render() {
     const actionLabel = released
       ? `${statusLabel(status)} — click to change`
       : "Unavailable until release";
+    const imdbLink = imdbUrl(item);
+    const imdbSearch = imdbLink.startsWith("https://www.imdb.com/find/");
+    const imdbLabel = imdbSearch
+      ? `Search IMDb for ${item.title}`
+      : `View ${item.title} on IMDb`;
 
     row.innerHTML = `
       <div class="item-main">
@@ -667,6 +691,7 @@ function render() {
           <span class="${released ? "" : "upcoming"}">${released ? "Released" : "Upcoming"}</span>
           ${hasEpisodes && summary ? `<span class="episode-meta">${episodeMeta}${continueMeta}</span>` : ""}
         </div>
+        <a class="imdb-link" href="${escapeHTML(imdbLink)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(imdbLabel)} (opens in a new tab; internet required)" title="Opens IMDb in a new tab; internet required">${imdbSearch ? "Search IMDb" : "IMDb"} <span aria-hidden="true">↗</span></a>
         ${
           hasEpisodes
             ? `<button class="episodes-toggle" type="button" aria-expanded="${expanded}" aria-controls="episodes-${item.id}"><span>Episodes</span><span class="episodes-chevron" aria-hidden="true">⌄</span></button>

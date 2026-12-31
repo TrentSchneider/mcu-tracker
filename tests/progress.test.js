@@ -154,6 +154,80 @@ test("Legacy toggle updates the bar even when rounded percentages match", async 
   assert.equal(parseFloat(app.element("progressBar").style.width), (3 / 94) * 100);
 });
 
+test("IMDb links use verified titles, seasons, and encoded search fallbacks", () => {
+  const app = createApp([]);
+  assert.equal(
+    app.run('imdbUrl({ id: "film", type: "movie", imdbId: "tt0371746" })'),
+    "https://www.imdb.com/title/tt0371746/"
+  );
+  assert.equal(
+    app.run('imdbUrl({ id: "season", type: "show", imdbId: "tt9140554", imdbSeason: 2 })'),
+    "https://www.imdb.com/title/tt9140554/episodes/?season=2"
+  );
+  assert.equal(
+    app.run('imdbUrl({ id: "show", type: "show", imdbId: "tt9140554" })'),
+    "https://www.imdb.com/title/tt9140554/"
+  );
+  assert.equal(
+    app.run('imdbUrl({ id: "unknown", type: "movie", title: "Ghost & Hero", year: 2028 })'),
+    "https://www.imdb.com/find/?q=Ghost%20%26%20Hero%202028"
+  );
+  assert.equal(
+    app.run('imdbUrl({ id: "unknown-show", type: "show", title: "Cloak & Dagger — Season 2" })'),
+    "https://www.imdb.com/find/?q=Cloak%20%26%20Dagger%20Marvel"
+  );
+});
+
+test("IMDb link renders safely without changing title progress", () => {
+  const app = createApp([{
+    id: "film", title: 'Hero & "Friend"', year: 2008, type: "movie",
+    releaseDate: "2008-05-02", order: 1, imdbId: "tt0371746"
+  }]);
+  app.run('state.progress.set("film", "watched"); updateStats(); realRender()');
+  const row = app.element("list").children[0].innerHTML;
+  assert.match(row, /href="https:\/\/www\.imdb\.com\/title\/tt0371746\/"/);
+  assert.match(row, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(row, /aria-label="View Hero &amp; &quot;Friend&quot; on IMDb/);
+  assert.match(row, /internet required/);
+  assert.match(row, /status-button watched/);
+  assert.equal(app.element("progressText").textContent, "1 / 1");
+});
+
+test("unmatched titles clearly link to an IMDb search", () => {
+  const app = createApp([{
+    id: "unknown", title: "Future & Film", year: 2030, type: "movie",
+    releaseDate: "2030-01-01", order: 1
+  }]);
+  app.run("realRender()");
+  const row = app.element("list").children[0].innerHTML;
+  assert.match(row, /href="https:\/\/www\.imdb\.com\/find\/\?q=Future%20%26%20Film%202030"/);
+  assert.match(row, /aria-label="Search IMDb for Future &amp; Film/);
+  assert.match(row, />Search IMDb /);
+});
+
+test("catalog IMDb mappings distinguish films and show seasons", () => {
+  const data = { window: {} };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "..", "data.js"), "utf8"),
+    data
+  );
+  const items = data.window.MCU_ITEMS;
+  for (const item of items) {
+    if (item.imdbId) assert.match(item.imdbId, /^tt\d{7,}$/, item.title);
+    if (item.imdbSeason !== undefined) {
+      assert.equal(item.type, "show", item.title);
+      assert.ok(item.imdbId && Number.isInteger(item.imdbSeason) && item.imdbSeason > 0, item.title);
+      const season = item.title.match(/ — Season (\d+)$/);
+      if (season) assert.equal(item.imdbSeason, Number(season[1]), item.title);
+    }
+  }
+  const app = createApp(items);
+  assert.equal(app.run('imdbUrl(MCU_ITEMS.find(item => item.title === "Iron Man"))'),
+    "https://www.imdb.com/title/tt0371746/");
+  assert.equal(app.run('imdbUrl(MCU_ITEMS.find(item => item.title === "Loki — Season 2"))'),
+    "https://www.imdb.com/title/tt9140554/episodes/?season=2");
+});
+
 test("hiding the only watched Legacy title empties the bar", async () => {
   const app = createApp();
   app.run(`

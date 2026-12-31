@@ -1,6 +1,7 @@
 window.MCU_ITEMS = [
   {
     id: "movie-01",
+    imdbId: "tt0371746",
     title: "Iron Man",
     year: 2008,
     phase: 1,
@@ -12,6 +13,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-02",
+    imdbId: "tt0800080",
     title: "The Incredible Hulk",
     year: 2008,
     phase: 1,
@@ -23,6 +25,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-03",
+    imdbId: "tt1228705",
     title: "Iron Man 2",
     year: 2010,
     phase: 1,
@@ -45,6 +48,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-05",
+    imdbId: "tt0458339",
     title: "Captain America: The First Avenger",
     year: 2011,
     phase: 1,
@@ -67,6 +71,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-07",
+    imdbId: "tt1300854",
     title: "Iron Man 3",
     year: 2013,
     phase: 2,
@@ -78,6 +83,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-08",
+    imdbId: "tt1981115",
     title: "Thor: The Dark World",
     year: 2013,
     phase: 2,
@@ -89,6 +95,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-09",
+    imdbId: "tt1843866",
     title: "Captain America: The Winter Soldier",
     year: 2014,
     phase: 2,
@@ -155,6 +162,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-15",
+    imdbId: "tt3896198",
     title: "Guardians of the Galaxy Vol. 2",
     year: 2017,
     phase: 3,
@@ -166,6 +174,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-16",
+    imdbId: "tt2250912",
     title: "Spider-Man: Homecoming",
     year: 2017,
     phase: 3,
@@ -177,6 +186,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-17",
+    imdbId: "tt3501632",
     title: "Thor: Ragnarok",
     year: 2017,
     phase: 3,
@@ -199,6 +209,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-19",
+    imdbId: "tt4154756",
     title: "Avengers: Infinity War",
     year: 2018,
     phase: 3,
@@ -232,6 +243,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-22",
+    imdbId: "tt4154796",
     title: "Avengers: Endgame",
     year: 2019,
     phase: 3,
@@ -265,6 +277,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-25",
+    imdbId: "tt9376612",
     title: "Shang-Chi and the Legend of the Ten Rings",
     year: 2021,
     phase: 4,
@@ -298,6 +311,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-28",
+    imdbId: "tt9419884",
     title: "Doctor Strange in the Multiverse of Madness",
     year: 2022,
     phase: 4,
@@ -364,6 +378,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-34",
+    imdbId: "tt6263850",
     title: "Deadpool & Wolverine",
     year: 2024,
     phase: 5,
@@ -474,6 +489,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-01",
+    imdbId: "tt9140560",
+    imdbSeason: 1,
     title: "WandaVision",
     year: 2021,
     phase: 4,
@@ -486,6 +503,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-02",
+    imdbId: "tt9208876",
+    imdbSeason: 1,
     title: "The Falcon and the Winter Soldier",
     year: 2021,
     phase: 4,
@@ -498,6 +517,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-03",
+    imdbId: "tt9140554",
+    imdbSeason: 1,
     title: "Loki — Season 1",
     year: 2021,
     phase: 4,
@@ -510,6 +531,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-04",
+    imdbId: "tt10168312",
+    imdbSeason: 1,
     title: "What If...? — Season 1",
     year: 2021,
     phase: 4,
@@ -534,6 +557,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-06",
+    imdbId: "tt10234724",
+    imdbSeason: 1,
     title: "Moon Knight",
     year: 2022,
     phase: 4,
@@ -558,6 +583,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-08",
+    imdbId: "tt10857160",
+    imdbSeason: 1,
     title: "She-Hulk: Attorney at Law",
     year: 2022,
     phase: 4,
@@ -570,6 +597,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-09",
+    imdbId: "tt13157618",
+    imdbSeason: 1,
     title: "Secret Invasion",
     year: 2023,
     phase: 5,
@@ -582,6 +611,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-10",
+    imdbId: "tt9140554",
+    imdbSeason: 2,
     title: "Loki — Season 2",
     year: 2023,
     phase: 5,
@@ -594,6 +625,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-11",
+    imdbId: "tt10168312",
+    imdbSeason: 2,
     title: "What If...? — Season 2",
     year: 2023,
     phase: 5,
@@ -618,6 +651,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-13",
+    imdbId: "tt15571732",
+    imdbSeason: 1,
     title: "Agatha All Along",
     year: 2024,
     phase: 5,
@@ -630,6 +665,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-14",
+    imdbId: "tt10168312",
+    imdbSeason: 3,
     title: "What If...? — Season 3",
     year: 2024,
     phase: 5,
@@ -642,6 +679,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-15",
+    imdbId: "tt18923754",
+    imdbSeason: 1,
     title: "Daredevil: Born Again — Season 1",
     year: 2025,
     phase: 5,
@@ -666,6 +705,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-17",
+    imdbId: "tt13968252",
+    imdbSeason: 1,
     title: "Eyes of Wakanda",
     year: 2025,
     phase: 5,
@@ -702,6 +743,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-20",
+    imdbId: "tt18923754",
+    imdbSeason: 2,
     title: "Daredevil: Born Again — Season 2",
     year: 2026,
     phase: 6,
@@ -725,6 +768,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-22",
+    imdbId: "tt3475734",
+    imdbSeason: 1,
     title: "Agent Carter — Season 1",
     year: 2015,
     phase: 99,
@@ -738,6 +783,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-23",
+    imdbId: "tt3475734",
+    imdbSeason: 2,
     title: "Agent Carter — Season 2",
     year: 2016,
     phase: 99,
@@ -751,6 +798,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-24",
+    imdbId: "tt2364582",
+    imdbSeason: 1,
     title: "Agents of SHIELD — Season 1",
     year: 2013,
     phase: 99,
@@ -764,6 +813,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-25",
+    imdbId: "tt2364582",
+    imdbSeason: 2,
     title: "Agents of SHIELD — Season 2",
     year: 2014,
     phase: 99,
@@ -777,6 +828,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-26",
+    imdbId: "tt2364582",
+    imdbSeason: 3,
     title: "Agents of SHIELD — Season 3",
     year: 2015,
     phase: 99,
@@ -790,6 +843,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-27",
+    imdbId: "tt2364582",
+    imdbSeason: 4,
     title: "Agents of SHIELD — Season 4",
     year: 2016,
     phase: 99,
@@ -803,6 +858,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-28",
+    imdbId: "tt2364582",
+    imdbSeason: 5,
     title: "Agents of SHIELD — Season 5",
     year: 2017,
     phase: 99,
@@ -816,6 +873,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-29",
+    imdbId: "tt2364582",
+    imdbSeason: 6,
     title: "Agents of SHIELD — Season 6",
     year: 2019,
     phase: 99,
@@ -829,6 +888,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-30",
+    imdbId: "tt2364582",
+    imdbSeason: 7,
     title: "Agents of SHIELD — Season 7",
     year: 2020,
     phase: 99,
@@ -842,6 +903,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-31",
+    imdbId: "tt3322312",
+    imdbSeason: 1,
     title: "Daredevil — Season 1",
     year: 2015,
     phase: 2,
@@ -855,6 +918,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-32",
+    imdbId: "tt2357547",
+    imdbSeason: 1,
     title: "Jessica Jones — Season 1",
     year: 2015,
     phase: 2,
@@ -868,6 +933,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-33",
+    imdbId: "tt3322312",
+    imdbSeason: 2,
     title: "Daredevil — Season 2",
     year: 2016,
     phase: 2,
@@ -881,6 +948,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-34",
+    imdbId: "tt3322314",
+    imdbSeason: 1,
     title: "Luke Cage — Season 1",
     year: 2016,
     phase: 3,
@@ -894,6 +963,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-35",
+    imdbId: "tt3322310",
+    imdbSeason: 1,
     title: "Iron Fist — Season 1",
     year: 2017,
     phase: 3,
@@ -907,6 +978,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-36",
+    imdbId: "tt4230076",
+    imdbSeason: 1,
     title: "The Defenders — Season 1",
     year: 2017,
     phase: 3,
@@ -920,6 +993,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-37",
+    imdbId: "tt5675620",
+    imdbSeason: 1,
     title: "The Punisher — Season 1",
     year: 2017,
     phase: 3,
@@ -933,6 +1008,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-38",
+    imdbId: "tt2357547",
+    imdbSeason: 2,
     title: "Jessica Jones — Season 2",
     year: 2018,
     phase: 3,
@@ -946,6 +1023,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-39",
+    imdbId: "tt3322314",
+    imdbSeason: 2,
     title: "Luke Cage — Season 2",
     year: 2018,
     phase: 3,
@@ -959,6 +1038,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-40",
+    imdbId: "tt3322310",
+    imdbSeason: 2,
     title: "Iron Fist — Season 2",
     year: 2018,
     phase: 3,
@@ -972,6 +1053,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-41",
+    imdbId: "tt3322312",
+    imdbSeason: 3,
     title: "Daredevil — Season 3",
     year: 2018,
     phase: 3,
@@ -985,6 +1068,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-42",
+    imdbId: "tt5675620",
+    imdbSeason: 2,
     title: "The Punisher — Season 2",
     year: 2019,
     phase: 3,
@@ -998,6 +1083,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-43",
+    imdbId: "tt2357547",
+    imdbSeason: 3,
     title: "Jessica Jones — Season 3",
     year: 2019,
     phase: 3,
@@ -1011,6 +1098,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-44",
+    imdbId: "tt4154858",
+    imdbSeason: 1,
     title: "Inhumans — Season 1",
     year: 2017,
     phase: 99,
@@ -1024,6 +1113,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-45",
+    imdbId: "tt1236246",
+    imdbSeason: 1,
     title: "Runaways — Season 1",
     year: 2017,
     phase: 99,
@@ -1037,6 +1128,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-46",
+    imdbId: "tt1236246",
+    imdbSeason: 2,
     title: "Runaways — Season 2",
     year: 2018,
     phase: 99,
@@ -1050,6 +1143,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-47",
+    imdbId: "tt1236246",
+    imdbSeason: 3,
     title: "Runaways — Season 3",
     year: 2019,
     phase: 99,
@@ -1063,6 +1158,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-48",
+    imdbId: "tt5614844",
+    imdbSeason: 1,
     title: "Cloak & Dagger — Season 1",
     year: 2018,
     phase: 99,
@@ -1076,6 +1173,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-49",
+    imdbId: "tt5614844",
+    imdbSeason: 2,
     title: "Cloak & Dagger — Season 2",
     year: 2019,
     phase: 99,
@@ -1089,6 +1188,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-50",
+    imdbId: "tt13623148",
+    imdbSeason: 1,
     title: "I Am Groot — Season 1",
     year: 2022,
     phase: 4,
@@ -1101,6 +1202,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-51",
+    imdbId: "tt13623148",
+    imdbSeason: 2,
     title: "I Am Groot — Season 2",
     year: 2023,
     phase: 5,

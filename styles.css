@@ -673,6 +673,17 @@ h1 {
 .episode-meta {
   color: #9a958b;
 }
+.imdb-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.imdb-link:hover {
+  text-decoration: underline;
+}
 .item-action {
   display: flex;
   align-items: center;
@@ -702,6 +713,7 @@ h1 {
   border-color: var(--accent);
 }
 .status-button:focus-visible,
+.imdb-link:focus-visible,
 .episodes-toggle:focus-visible,
 .episode-status:focus-visible,
 .continue-button:focus-visible,

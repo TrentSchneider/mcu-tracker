@@ -33,6 +33,8 @@ Edit `data.js`. Each entry has:
 - `storyOrder`: numeric in-universe ordering used by Chronological / Story sorting
 - `phaseOrder`: generated from phase + catalog order for Phase sorting
 - `phaseLabel` (optional): display label, including `Legacy` for the older shows excluded by the Legacy setting
+- `imdbId` (optional): verified IMDb title ID, such as `tt0371746`
+- `imdbSeason` (optional): verified IMDb season number for a show entry; omit it to link to the series page
 
 Add future titles by appending an object with a new ID.
 
@@ -42,6 +44,17 @@ their title and episode progress controls are disabled. Existing saved progress
 for an upcoming title is preserved and becomes visible again when it is released.
 Progress totals reflect the current type and search filters, but not status
 filters. Continue Watching is independent of those filters.
+
+## IMDb links
+
+Each title includes an IMDb link. Verified titles open their IMDb pages; show
+entries with a verified season number open that season's episode list. Titles
+without a verified IMDb ID link to an IMDb search instead. Verify a title's
+identity before adding its ID; do not guess based on a similar name.
+
+The links need no API key or backend. They remain visible when the app is
+offline, but opening IMDb requires an internet connection. The app does not
+fetch, cache, or automatically refresh IMDb metadata.
 
 ## Settings and storage
 
@@ -83,7 +96,7 @@ Legacy television seasons often span multiple MCU film events, so their story-or
 
 ## PWA
 
-The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v45`.
+The tracker includes a Web App Manifest, install icons, locally bundled variable fonts, and a service worker with versioned application-shell caching. The current application-shell cache is `mcu-tracker-v46`.
 
 The service worker uses a network-first strategy for navigation so an available newer `index.html` can be picked up, while the versioned cache provides the complete app shell for offline use. Installing a new application version does not affect the `mcu-tracker` IndexedDB database or saved progress.
 
