@@ -228,6 +228,30 @@ test("catalog IMDb mappings distinguish films and show seasons", () => {
     "https://www.imdb.com/title/tt9140554/episodes/?season=2");
 });
 
+test("previously unmapped catalog entries render direct IMDb links", () => {
+  const data = { window: {} };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "..", "data.js"), "utf8"),
+    data
+  );
+  const expected = new Map([
+    ["movie-30", "https://www.imdb.com/title/tt9114286/"],
+    ["series-05", "https://www.imdb.com/title/tt10160804/episodes/?season=1"],
+    ["oneshot-04", "https://www.imdb.com/title/tt3067038/"],
+    ["special-02", "https://www.imdb.com/title/tt13623136/"]
+  ]);
+  const items = data.window.MCU_ITEMS.filter(item => expected.has(item.id));
+  assert.equal(items.length, expected.size);
+  const app = createApp(items);
+  app.run("realRender()");
+  for (const row of app.element("list").children) {
+    assert.ok(expected.has(row.dataset.itemId));
+    assert.ok(row.innerHTML.includes(`href="${expected.get(row.dataset.itemId)}"`),
+      row.dataset.itemId);
+    assert.doesNotMatch(row.innerHTML, />Search IMDb /);
+  }
+});
+
 test("hiding the only watched Legacy title empties the bar", async () => {
   const app = createApp();
   app.run(`

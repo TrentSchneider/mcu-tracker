@@ -37,6 +37,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-04",
+    imdbId: "tt0800369",
     title: "Thor",
     year: 2011,
     phase: 1,
@@ -60,6 +61,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-06",
+    imdbId: "tt0848228",
     title: "The Avengers",
     year: 2012,
     phase: 1,
@@ -107,6 +109,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-10",
+    imdbId: "tt2015381",
     title: "Guardians of the Galaxy",
     year: 2014,
     phase: 2,
@@ -118,6 +121,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-11",
+    imdbId: "tt2395427",
     title: "Avengers: Age of Ultron",
     year: 2015,
     phase: 2,
@@ -129,6 +133,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-12",
+    imdbId: "tt0478970",
     title: "Ant-Man",
     year: 2015,
     phase: 2,
@@ -140,6 +145,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-13",
+    imdbId: "tt3498820",
     title: "Captain America: Civil War",
     year: 2016,
     phase: 3,
@@ -151,6 +157,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-14",
+    imdbId: "tt1211837",
     title: "Doctor Strange",
     year: 2016,
     phase: 3,
@@ -198,6 +205,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-18",
+    imdbId: "tt1825683",
     title: "Black Panther",
     year: 2018,
     phase: 3,
@@ -221,6 +229,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-20",
+    imdbId: "tt5095030",
     title: "Ant-Man and the Wasp",
     year: 2018,
     phase: 3,
@@ -232,6 +241,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-21",
+    imdbId: "tt4154664",
     title: "Captain Marvel",
     year: 2019,
     phase: 3,
@@ -255,6 +265,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-23",
+    imdbId: "tt6320628",
     title: "Spider-Man: Far From Home",
     year: 2019,
     phase: 3,
@@ -266,6 +277,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-24",
+    imdbId: "tt3480822",
     title: "Black Widow",
     year: 2021,
     phase: 4,
@@ -289,6 +301,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-26",
+    imdbId: "tt9032400",
     title: "Eternals",
     year: 2021,
     phase: 4,
@@ -300,6 +313,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-27",
+    imdbId: "tt10872600",
     title: "Spider-Man: No Way Home",
     year: 2021,
     phase: 4,
@@ -323,6 +337,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-29",
+    imdbId: "tt10648342",
     title: "Thor: Love and Thunder",
     year: 2022,
     phase: 4,
@@ -334,6 +349,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-30",
+    imdbId: "tt9114286",
     title: "Black Panther: Wakanda Forever",
     year: 2022,
     phase: 4,
@@ -345,6 +361,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-31",
+    imdbId: "tt10954600",
     title: "Ant-Man and the Wasp: Quantumania",
     year: 2023,
     phase: 5,
@@ -356,6 +373,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-32",
+    imdbId: "tt6791350",
     title: "Guardians of the Galaxy Vol. 3",
     year: 2023,
     phase: 5,
@@ -367,6 +385,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-33",
+    imdbId: "tt10676048",
     title: "The Marvels",
     year: 2023,
     phase: 5,
@@ -390,6 +409,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-35",
+    imdbId: "tt14513804",
     title: "Captain America: Brave New World",
     year: 2025,
     phase: 5,
@@ -401,6 +421,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-36",
+    imdbId: "tt20969586",
     title: "Thunderbolts*",
     year: 2025,
     phase: 5,
@@ -412,6 +433,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-37",
+    imdbId: "tt10676052",
     title: "The Fantastic Four: First Steps",
     year: 2025,
     phase: 6,
@@ -423,6 +445,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-38",
+    imdbId: "tt22084616",
     title: "Spider-Man: Brand New Day",
     year: 2026,
     phase: 6,
@@ -434,6 +457,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-39",
+    imdbId: "tt21357150",
     title: "Avengers: Doomsday",
     year: 2026,
     phase: 6,
@@ -445,6 +469,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-40",
+    imdbId: "tt21361444",
     title: "Avengers: Secret Wars",
     year: 2027,
     phase: 6,
@@ -456,6 +481,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-41",
+    imdbId: "tt29347085",
     title: "X-Men",
     year: 2028,
     phase: 7,
@@ -467,6 +493,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-42",
+    imdbId: "tt37884905",
     title: "Black Panther 3",
     year: 2028,
     phase: 7,
@@ -478,6 +505,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "movie-43",
+    imdbId: "tt43711959",
     title: "Ghost Rider",
     year: 2028,
     phase: 7,
@@ -545,6 +573,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-05",
+    imdbId: "tt10160804",
+    imdbSeason: 1,
     title: "Hawkeye",
     year: 2021,
     phase: 4,
@@ -571,6 +601,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-07",
+    imdbId: "tt10857164",
+    imdbSeason: 1,
     title: "Ms. Marvel",
     year: 2022,
     phase: 4,
@@ -639,6 +671,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-12",
+    imdbId: "tt13966962",
+    imdbSeason: 1,
     title: "Echo",
     year: 2024,
     phase: 5,
@@ -693,6 +727,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-16",
+    imdbId: "tt13623126",
+    imdbSeason: 1,
     title: "Ironheart",
     year: 2025,
     phase: 5,
@@ -719,6 +755,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-18",
+    imdbId: "tt16027014",
+    imdbSeason: 1,
     title: "Marvel Zombies",
     year: 2025,
     phase: 5,
@@ -731,6 +769,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-19",
+    imdbId: "tt21066182",
+    imdbSeason: 1,
     title: "Wonder Man",
     year: 2026,
     phase: 6,
@@ -757,6 +797,8 @@ window.MCU_ITEMS = [
   },
   {
     id: "series-21",
+    imdbId: "tt23112594",
+    imdbSeason: 1,
     title: "VisionQuest",
     year: 2026,
     phase: 6,
@@ -1216,6 +1258,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-01",
+    imdbId: "tt2011118",
     title: "Marvel One-Shot: The Consultant",
     year: 2011,
     phase: 1,
@@ -1227,6 +1270,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-02",
+    imdbId: "tt2011109",
     title: "Marvel One-Shot: A Funny Thing Happened on the Way to Thor’s Hammer",
     year: 2011,
     phase: 1,
@@ -1238,6 +1282,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-03",
+    imdbId: "tt2247732",
     title: "Marvel One-Shot: Item 47",
     year: 2012,
     phase: 1,
@@ -1249,6 +1294,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-04",
+    imdbId: "tt3067038",
     title: "Marvel One-Shot: Agent Carter",
     year: 2013,
     phase: 2,
@@ -1260,6 +1306,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-05",
+    imdbId: "tt3438640",
     title: "Marvel One-Shot: All Hail the King",
     year: 2014,
     phase: 2,
@@ -1271,6 +1318,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-06",
+    imdbId: "tt6016776",
     title: "Marvel One-Shot: Team Thor: Part 1",
     year: 2016,
     phase: 3,
@@ -1282,6 +1330,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-07",
+    imdbId: "tt6599818",
     title: "Marvel One-Shot: Team Thor: Part 2",
     year: 2017,
     phase: 3,
@@ -1293,6 +1342,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "oneshot-08",
+    imdbId: "tt8023090",
     title: "Marvel One-Shot: Team Darryl",
     year: 2018,
     phase: 3,
@@ -1304,6 +1354,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "special-01",
+    imdbId: "tt15318872",
     title: "Werewolf by Night",
     year: 2022,
     phase: 4,
@@ -1315,6 +1366,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "special-02",
+    imdbId: "tt13623136",
     title: "The Guardians of the Galaxy Holiday Special",
     year: 2022,
     phase: 4,
@@ -1326,6 +1378,7 @@ window.MCU_ITEMS = [
   },
   {
     id: "special-03",
+    imdbId: "tt36042156",
     title: "The Punisher: One Last Kill",
     year: 2026,
     phase: 6,
